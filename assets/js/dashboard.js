@@ -13,7 +13,7 @@
    ============================================================================ */
 
 /* ======= APP STATE ======================================================== */
-var APP = { filterState:'ALL', filterIsic:'ALL', filterGenuine:true, filterClearCat:true, filterClearOcc:true,
+var APP = { filterState:'ALL', filterIsic:'ALL',
             activeTab:'overview', activeRole:null,
             leafletMap:null, mapInit:false,
             sector:null, region:null };
@@ -88,7 +88,7 @@ window.addEventListener('load', function(){
   document.getElementById('hdr-t1').textContent = sector.label + ' Demand Intelligence';
   document.getElementById('hdr-t2').textContent =
     (APP.region ? APP.region.label : 'Germany') + ' · ' + (sector.source || 'StepStone Germany');
-  document.getElementById('map-head').textContent = sector.label + ' Vacancies Across ' + (APP.region? APP.region.label : 'Germany');
+  document.getElementById('map-head').textContent = sector.label + ' Job Postings Across ' + (APP.region? APP.region.label : 'Germany');
   document.getElementById('foot-sector').textContent = sector.label;
   applyCatTerms();
   document.title = 'GATI · ' + sector.label + ' Demand Intelligence';
@@ -109,53 +109,38 @@ function buildSwitcher(activeId){
 function switchSector(id){ location.href = 'dashboard.html?sector=' + encodeURIComponent(id); }
 
 function showError(err, url){
+  /* Visitors see a short plain message. The technical detail for the team
+     sits in a folded "Details for the GATI team" block. */
   var kind = (err && err.kind) || 'network';
   var d = (err && err.diag) || {};
   url = url || d.url || '(unknown)';
-  var title, body;
-
+  var title = 'This dashboard could not load';
+  var lead = kind === 'network'
+    ? 'The data could not be downloaded. Please check your connection and reload the page.'
+    : 'The data for this sector is not available right now. Please try again later, or write to <a href="mailto:info@gatifoundation.org">info@gatifoundation.org</a>.';
+  var tech;
   if (kind === 'http'){
-    title = 'CSV not found at that path (HTTP ' + (d.status || '404') + ')';
-    body =
-      '<p>The dashboard fetched <code>'+esc(url)+'</code> and the server returned '+
-      '<b>HTTP '+esc(String(d.status||404))+'</b>: so the file isn\'t at that exact path in your published site. '+
-      'The data loading code is fine; the file just isn\'t reachable there. Most common causes, in order:</p>'+
-      '<ol style="text-align:left;font-size:12px;color:#3D6060;line-height:1.9;margin:10px 0 0;padding-left:20px">'+
-      '<li><b>The CSV is git-ignored.</b> Many repos have <code>*.csv</code> in <code>.gitignore</code>, so it exists locally but was never pushed. Run <code>git check-ignore '+esc(url)+'</code>: if it prints the path, that\'s it. Force-add with <code>git add -f '+esc(url)+'</code>.</li>'+
-      '<li><b>Filename / case mismatch.</b> GitHub Pages is case-sensitive. It must be exactly <code>'+esc(url)+'</code> (lowercase, matching the sector <code>id</code>): not <code>Hospitality.csv</code> or <code>hospitality_final.csv</code>.</li>'+
-      '<li><b>Wrong folder.</b> It must sit in <code>/data</code> at the repo root, next to <code>dashboard.html</code>.</li>'+
-      '<li><b>Not committed / not deployed yet.</b> Confirm it\'s in the latest commit and the Pages build finished.</li>'+
-      '</ol>';
+    tech = 'HTTP '+esc(String(d.status||404))+' fetching <code>'+esc(url)+'</code>. The file is not at that path in the deployment: '+
+      'check it was rebuilt with <code>npm run build:data</code>, committed under <code>data/</code> with a lowercase name matching the sector id, and deployed.';
   } else if (kind === 'empty' && d.missing && d.missing.length){
-    title = 'CSV loaded, but required columns are missing';
-    body =
-      '<p>The file at <code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows, delimiter '+
-      '<code>'+esc(d.delimiter||',')+'</code>), but these expected columns were not found:</p>'+
-      '<p style="margin:8px 0"><b style="color:#D94F3D">'+d.missing.map(esc).join(', ')+'</b></p>'+
-      '<p style="font-size:12px;color:#3D6060">Columns detected in your file: <span style="color:#7A9C9C">'+
-      (d.headers||[]).slice(0,24).map(esc).join(', ')+(d.headers&&d.headers.length>24?' …':'')+'</span></p>'+
-      '<p style="font-size:12px;color:#3D6060;margin-top:8px">Column names are matched case-insensitively and ignore spaces/underscores, so the issue is a genuinely different (or absent) column: re-export from the classifier so it includes '+
-      '<code>ISCO_3</code>, <code>ISCO_4</code>, <code>ISCO_4_name</code>, <code>State</code>, and <code>Employer_Category</code>.</p>';
+    tech = '<code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows) but is missing: <b>'+d.missing.map(esc).join(', ')+'</b>. '+
+      'Columns found: '+(d.headers||[]).slice(0,24).map(esc).join(', ')+(d.headers&&d.headers.length>24?' \u2026':'')+'.';
   } else if (kind === 'empty'){
-    title = 'CSV loaded, but no rows survived classification';
-    body =
-      '<p>The file at <code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows, delimiter '+
-      '<code>'+esc(d.delimiter||',')+'</code>), but every row was dropped as <i>Out of Scope</i> / <i>CLASSIFICATION_FAILED</i> or had an empty <code>ISCO_4</code>. '+
-      'Check that the file is the classifier\'s <b>final</b> output, not the raw scrape.</p>';
+    tech = '<code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows) but no posting passed the publication rules '+
+      '(duplicates, no occupation code, outside the sector\u2019s ISCO groups, unclear employer sector). Check the file is the classified output.';
   } else {
-    title = 'Could not load sector data';
-    body =
-      '<p>Fetching <code>'+esc(url)+'</code> failed at the network level. '+
-      'If you are opening the file directly from disk (<code>file://</code>), the browser blocks it: publish to GitHub Pages or serve over http. '+
-      'Otherwise it may be a transient network error.</p>'+
-      '<p style="font-size:12px;color:#7A9C9C;margin-top:8px">'+esc(String(err&&err.message||err))+'</p>';
+    tech = 'Network error fetching <code>'+esc(url)+'</code>: '+esc(String(err&&err.message||err))+
+      '. Pages opened from disk (file://) cannot fetch data: serve the folder over http.';
   }
+  var body = '<p>'+lead+'</p>'+
+    '<details style="margin-top:12px;font-size:12px;color:#3D6060"><summary style="cursor:pointer;color:#1A7B7A;font-weight:600">Details for the GATI team</summary>'+
+    '<p style="margin-top:8px;line-height:1.7">'+tech+'</p></details>';
 
   var s = document.getElementById('db-status');
   s.innerHTML =
     '<div class="status-card" style="max-width:640px;text-align:left">'+
       '<h2 style="color:#D94F3D">'+esc(title)+'</h2>'+ body +
-      '<p style="margin-top:14px"><a href="index.html" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
+      '<p style="margin-top:14px"><a href="germany.html" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
     '</div>';
   s.hidden = false;
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = true; p.classList.remove('active'); });
@@ -171,7 +156,6 @@ function initDashboard(){
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = false; });
   fillDataBanner();
   renderAll();
-  renderExplorer();
 }
 
 function populateFilters(){
@@ -181,23 +165,197 @@ function populateFilters(){
   var ic = document.getElementById('flt-isic');
   ic.innerHTML = '<option value="ALL">All Employer Types</option>' +
     DATA.lookup.isic.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join('');
-  document.getElementById('flt-genuine').checked = APP.filterGenuine;
-  var fc=document.getElementById('flt-clearcat'); if(fc) fc.checked = !!APP.filterClearCat;
-  var fo=document.getElementById('flt-clearocc'); if(fo) fo.checked = !!APP.filterClearOcc;
 }
 
 function fillDataBanner(){
-  var m = DATA.meta, s = APP.sector;
-  var items = [
-    ['Source', s.source || 'StepStone Germany'],
-    ['Period', m.dateRange || '-'],
-    ['Postings Loaded', fmt(m.scraped)],
-    ['In-scope '+s.label+' Postings', fmt(m.total)]
-  ];
-  document.getElementById('data-banner').innerHTML = items.map(function(it,i){
-    return (i? '<span class="db-sep">|</span>' : '') +
-      '<div class="db-item"><span class="db-label">'+esc(it[0])+'</span><span class="db-val">'+esc(it[1])+'</span></div>';
-  }).join('') + snapshotTimeline(m);
+  /* The snapshot timeline now sits inside the folded Data notes panel. */
+  var t = document.getElementById('dn-toggle'); if (t) t.hidden = false;
+  markUnvalidated(document);
+}
+
+/* Data notes open and close from the toggle at the end of the tab bar and
+   stay as the visitor left them while they move between tabs. */
+function toggleDataNote(force){
+  var el = document.getElementById('data-note'), t = document.getElementById('dn-toggle');
+  if (!el || !t) return;
+  var open = typeof force === 'boolean' ? force : el.hidden;
+  el.hidden = !open;
+  t.setAttribute('aria-expanded', open ? 'true' : 'false');
+  t.classList.toggle('open', open);
+}
+
+/* ---- data notes (folded panel under the tab bar) ---------------------------
+   PRD (agreed and proposed requirements): every page states the source,
+   collection dates, number of postings, filters applied, what was left out,
+   and the known limitations. Figures are job postings, never "live" and never
+   vacancies. Sector figures below 50,000 postings are indicative only.      */
+var MIN_VALID_POSTINGS = 50000;
+var UNVALIDATED_TIP = 'Advertised demand by state, city and employer type may differ from where international hiring happens. ' +
+  'This view has not yet been checked against official statistics (Bundesagentur f\u00fcr Arbeit).';
+var EXPERIMENTAL_TIP = 'Detected by keyword rules in the posting text. Accuracy has not yet been measured against a hand-labelled sample of postings.';
+
+function fullDate(d){
+  if (!d) return '-';
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  d = new Date(d); return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+}
+
+function renderDataNote(){
+  var el = document.getElementById('data-note'); if (!el || !DATA) return;
+  var m = DATA.meta, s = APP.sector, ex = m.excluded || {}, shown = getRows().length;
+  var unique = m.total;   /* counted sector postings: after duplicates and the scope rule */
+  var lv = m.codeLevels || {}, lvTot = (lv.unit||0)+(lv.minor||0)+(lv.subMajor||0)+(lv.none||0);
+  var adv = m.advertiser || {}, advTot = Object.keys(adv).reduce(function(t,k){ return t+adv[k]; }, 0);
+  var agency = (adv['Recruitment agency']||0) + (adv['Job aggregator or intermediary']||0);
+  var scopeTxt = (m.scopeIsco||[]).join(', ');
+  var src = s.source || 'StepStone Germany';
+  var filt = [APP.filterState==='ALL' ? 'all states' : APP.filterState,
+              APP.filterIsic==='ALL' ? 'all employer sectors' : APP.filterIsic].join(', ');
+  var excl = [];
+  if (ex.duplicate)    excl.push(fmt(ex.duplicate)+' duplicates');
+  if (ex.unclassified) excl.push(fmt(ex.unclassified)+' with no occupation code');
+  if (ex.outOfScope)   excl.push(fmt(ex.outOfScope)+' in occupations outside '+esc(s.label.toLowerCase())+' (ISCO '+esc(scopeTxt)+')');
+  if (ex.unclearCat)   excl.push(fmt(ex.unclearCat)+' with an unclear employer sector');
+  var indicative = unique < MIN_VALID_POSTINGS;
+
+  el.innerHTML =
+    '<div class="dn-grid">' +
+    '<div class="dn-main">' +
+      '<div class="dn-row"><b>GATI analysis of '+esc(src)+' job postings</b>' +
+        '<span class="dn-pill dn-pill-note">Snapshot, not live</span>' +
+        (indicative ? '<span class="dn-pill dn-pill-warn">Indicative</span>' : '') + '</div>' +
+      '<dl class="dn-facts">' +
+        '<div><dt>Posted</dt><dd>'+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+
+          (m.olderOpen ? ' (last '+m.weekWindow+' weeks). '+fmt(m.olderOpen)+' postings first published earlier are still open and are included in every total' : '')+'</dd></div>' +
+        '<div><dt>Collected</dt><dd>'+fullDate(m.collectedOn)+', once</dd></div>' +
+        '<div><dt>Counted</dt><dd><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings loaded</dd></div>' +
+        '<div><dt>Filters</dt><dd>'+esc(filt)+'</dd></div>' +
+        (excl.length ? '<div><dt>Left out</dt><dd>'+excl.join('<br>')+'</dd></div>' : '') +
+      '</dl>' +
+      snapshotTimeline(m) +
+    '</div>' +
+    '<div class="dn-side"><div class="dn-h">Read before using these figures</div><ul>' +
+      '<li><b>Job postings, not vacancies.</b> One posting can cover several openings, and one opening can be advertised more than once.</li>' +
+      '<li><b>Advertised demand on one job board.</b> The figures show what employers advertised on '+esc(src)+'. They do not measure hires, wages, '+
+        'whether vacancies were filled, or recruitment through agencies, government programmes or employers\u2019 own overseas channels.</li>' +
+      (indicative ? '<li><b>Indicative only.</b> This sector has '+fmt(unique)+' counted postings, below the '+fmt(MIN_VALID_POSTINGS)+'-posting threshold GATI uses for valid sector figures.</li>' : '') +
+      '<li><b>Sector scope.</b> Only postings in '+esc(s.label.toLowerCase())+' occupations (ISCO-08 groups '+esc(scopeTxt)+') are counted.</li>' +
+      (lvTot ? '<li><b>Occupation coding.</b> '+pct(lv.unit,lvTot)+'% of loaded postings are coded to a 4-digit ISCO-08 unit group'+
+        (lv.minor ? ', '+pct(lv.minor,lvTot)+'% to a 3-digit minor group only' : '')+
+        (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
+        ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
+      '<li><b>Chart notes.</b> Click the <span class="info-btn info-demo" aria-hidden="true">i</span> next to a chart title to read how the chart is built.</li>' +
+      '<li><span class="info-btn info-rel info-demo" aria-hidden="true">i</span> <b>Not yet validated.</b> Charts with a purple mark split postings by state, city or employer type. '+
+        'They have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
+      '<li><span class="info-btn info-exp info-demo" aria-hidden="true">i</span> <b>Experimental.</b> Charts with an amber mark show visa and language signals from keyword rules whose accuracy has not yet been measured.</li>' +
+      (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
+        'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
+        'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
+    '</ul></div></div>';
+}
+
+/* ---- chart notes ------------------------------------------------------------
+   Each chart's explanation (its .card-sub) stays folded away behind an "i"
+   button next to the chart title. Clicking the button opens or closes the note.
+   The short classification line (.cls-tag) stays visible. Charts whose split by
+   state, city or employer type is not yet validated, or whose signals are
+   experimental, get that caveat at the top of their note and a coloured "i".
+   Cards are processed as they appear (static HTML, cards built by script and
+   the narrative tabs), so every chart behaves the same way.               */
+function noteCaveats(head){
+  var out = [];
+  if (head.hasAttribute('data-unvalidated'))
+    out.push('<div class="card-caveat cv-rel"><b>Not yet validated.</b> '+esc(UNVALIDATED_TIP)+'</div>');
+  if (head.hasAttribute('data-experimental'))
+    out.push('<div class="card-caveat cv-exp"><b>Experimental.</b> '+esc(EXPERIMENTAL_TIP)+'</div>');
+  return out.join('');
+}
+function initCardNotes(scope){
+  (scope||document).querySelectorAll('.card').forEach(function(card){
+    var head = card.querySelector(':scope > .card-head');
+    if (!head) return;
+    var sub = card.querySelector(':scope > .card-sub');
+    var caveats = noteCaveats(head);
+    if (!sub && !caveats) return;
+    if (!sub){ sub = document.createElement('div'); sub.className = 'card-sub'; head.insertAdjacentElement('afterend', sub); }
+    if (caveats && !sub.querySelector('.card-caveat')) sub.insertAdjacentHTML('afterbegin', caveats);
+    card.classList.add('has-note');
+    if (!sub.id) sub.id = 'note-' + Math.random().toString(36).slice(2, 9);
+    if (head.querySelector('.info-btn')) return;          /* already wired */
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'info-btn' + (head.hasAttribute('data-unvalidated') ? ' info-rel' : head.hasAttribute('data-experimental') ? ' info-exp' : '');
+    btn.textContent = 'i';
+    btn.title = 'About this chart';
+    btn.setAttribute('aria-label', 'About this chart');
+    btn.setAttribute('aria-controls', sub.id);
+    btn.setAttribute('aria-expanded', card.classList.contains('note-open') ? 'true' : 'false');
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !card.classList.contains('note-open');
+      card.classList.toggle('note-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    head.appendChild(btn);
+  });
+}
+/* Long intro boxes at the top of a tab (insight, note and alert boxes over
+   about two lines) are trimmed to their first line, with an "i" to open the
+   rest. Short findings stay fully visible, and so does any box marked
+   data-keep-open (the Overview "Key finding" and the Regional coverage line). */
+var BOX_FOLD_CHARS = 200;
+function initBoxNotes(scope){
+  (scope||document).querySelectorAll('.insight-box, .note-box, .alert-box').forEach(function(box){
+    if (box.closest('.data-note') || box.hasAttribute('data-keep-open')) return;
+    var btn = box.querySelector(':scope > .info-btn');
+    var long = (box.textContent || '').replace(/\s+/g,' ').trim().length > BOX_FOLD_CHARS;
+    if (!long){ if (btn) btn.remove(); box.classList.remove('box-fold','box-open'); return; }
+    box.classList.add('box-fold');
+    if (btn) return;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'info-btn box-btn'; btn.textContent = 'i';
+    btn.title = 'Read more'; btn.setAttribute('aria-label', 'Read more');
+    btn.setAttribute('aria-expanded', box.classList.contains('box-open') ? 'true' : 'false');
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !box.classList.contains('box-open');
+      box.classList.toggle('box-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    box.appendChild(btn);
+  });
+}
+/* Kept for the existing callers: the caveats now live in the chart notes. */
+function markUnvalidated(scope){ initCardNotes(scope); }
+/* Cards built later by script (role cards, narrative tabs) and headings whose
+   text is reset by script get their button back automatically. */
+(function watchCards(){
+  var queued = false;
+  new MutationObserver(function(){
+    if (queued) return; queued = true;
+    requestAnimationFrame(function(){ queued = false; initCardNotes(document); initBoxNotes(document); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
+/* Figures quoted in the narrative tabs (About & Methods) are computed from the
+   loaded data rather than typed in, so they cannot drift from the files.
+   <span data-stat="..."> placeholders are filled here.                     */
+function fillStats(scope){
+  var els = (scope||document).querySelectorAll('[data-stat]'); if (!els.length || !DATA) return;
+  ensureIdx();
+  var rows = getRows(), tot = rows.length, m = DATA.meta;
+  var onsite = 0, visa = 0, nurse = 0;
+  rows.forEach(function(r){
+    var i = _rowToIdx.get(r);
+    if (/on-?site/i.test(DATA.raw.workType[i]||'')) onsite++;
+    if ((DATA.raw.visaTags[i]||[]).length) visa++;
+    if (r[3]===222) nurse++;
+  });
+  var v = {
+    'posted-from': fullDate(m.firstPosted), 'posted-to': fullDate(m.lastPosted), 'collected': fullDate(m.collectedOn),
+    'shown': fmt(tot), 'onsite-pct': pct(onsite,tot)+'%', 'visa-pct': pct(visa,tot)+'%', 'nurse-pct': pct(nurse,tot)+'%'
+  };
+  els.forEach(function(e){ var k = e.getAttribute('data-stat'); if (k in v) e.textContent = v[k]; });
 }
 
 /* Snapshot notice: makes clear the figures are a fixed collection, not live,
@@ -217,7 +375,7 @@ function snapshotTimeline(m){
   var ageTxt = age === 0 ? 'today' : age === 1 ? '1 day ago' : age + ' days ago';
   var winDays = Math.round((b - a) / DAY) + 1;
   return '<div class="db-snap" role="note" aria-label="Data snapshot, not live">' +
-    '<div class="db-snap-head"><span class="db-snap-pill">Snapshot &middot; not live</span>' +
+    '<div class="db-snap-head">' +
       '<span class="db-snap-age">Collected '+ageTxt+'</span></div>' +
     '<div class="db-tl" aria-hidden="true">' +
       '<span class="db-tl-track"></span>' +
@@ -230,33 +388,28 @@ function snapshotTimeline(m){
       '<span>'+day(a)+' to '+day(b)+' &middot; posting window</span>' +
       '<span>Today, '+day(now)+'</span>' +
     '</div>' +
-    '<div class="db-snap-note">Job postings published '+full(a)+' to '+full(b)+' ('+winDays+' days), collected from '+
-      esc(APP.sector.source || 'StepStone Germany')+' on '+full(c)+'. Figures are a fixed snapshot and do not update in real time.' +
-      (m.olderOpen ? ' The weekly view covers the last '+m.weekWindow+' weeks; '+fmt(m.olderOpen)+' postings first published earlier are still open and are included in every total.' : '') +
-      '</div>' +
   '</div>';
 }
 
 /* ======= DATA HELPERS ===================================================== */
+/* Duplicates, unclassified, out-of-scope and unclear-employer postings are
+   removed once at load (data-loader.js, publication rules), so the only
+   viewer filters left are state and employer sector. */
 function getRows(){
   var si = APP.filterState!=='ALL' ? DATA.lookup.states.indexOf(APP.filterState) : -999;
   var ii = APP.filterIsic!=='ALL'  ? DATA.lookup.isic.indexOf(APP.filterIsic)   : -999;
-  /* index of the "Unclassified" ISCO-4 bucket, if present (-1 if none) */
-  var unclIx = DATA.lookup.isco4 ? DATA.lookup.isco4.indexOf('Unclassified') : -1;
+  if (si===-999 && ii===-999) return DATA.rows;
   return DATA.rows.filter(function(r){
     if (si!==-999 && r[0]!==si) return false;
     if (ii!==-999 && r[1]!==ii) return false;
-    if (APP.filterGenuine && r[6]===1) return false;
-    if (APP.filterClearCat && r[8]===0) return false;
-    if (APP.filterClearOcc && unclIx!==-1 && r[4]===unclIx) return false;
     return true;
   });
 }
 /* The view a visitor first lands on. resetFilters() returns to it. */
-var DEFAULT_FILTERS = { filterState:'ALL', filterIsic:'ALL', filterGenuine:true, filterClearCat:true, filterClearOcc:true };
+var DEFAULT_FILTERS = { filterState:'ALL', filterIsic:'ALL' };
 
 function filtersAreDefault(){
-  return Object.keys(DEFAULT_FILTERS).every(function(k){ return APP[k] === DEFAULT_FILTERS[k]; }) && !EXP_SEARCH;
+  return Object.keys(DEFAULT_FILTERS).every(function(k){ return APP[k] === DEFAULT_FILTERS[k]; });
 }
 /* The Reset button lights up only when something differs from the default view. */
 function updateResetBtn(){
@@ -267,23 +420,12 @@ function resetFilters(){
   Object.keys(DEFAULT_FILTERS).forEach(function(k){ APP[k] = DEFAULT_FILTERS[k]; });
   document.getElementById('flt-state').value = 'ALL';
   document.getElementById('flt-isic').value  = 'ALL';
-  document.getElementById('flt-genuine').checked = true;
-  var fc = document.getElementById('flt-clearcat'); if (fc) fc.checked = true;
-  var fo = document.getElementById('flt-clearocc'); if (fo) fo.checked = true;
-  var es = document.getElementById('exp-search'); if (es) es.value = '';
-  EXP_SEARCH = '';
   applyFilters();
 }
 
 function applyFilters(){
   APP.filterState   = document.getElementById('flt-state').value;
   APP.filterIsic    = document.getElementById('flt-isic').value;
-  APP.filterGenuine  = document.getElementById('flt-genuine').checked;
-  var _fc = document.getElementById('flt-clearcat');
-  APP.filterClearCat = _fc ? _fc.checked : true;
-  var _fo = document.getElementById('flt-clearocc');
-  APP.filterClearOcc = _fo ? _fo.checked : true;
-  EXP_PAGE = 0;
   updateResetBtn();
   renderAll();
 }
@@ -300,7 +442,7 @@ function showTab(id, btn){
   if (id==='roles')      renderRoleTab(rows, APP.activeRole);
   if (id==='regional'){  renderStateBar(rows); renderStateTable(rows); initMap(); }
   if (id==='regional')   tierSectors(rows);
-  if (id==='explorer'){  renderExplorer(); tierTitles(rows); }
+  if (id==='explorer')   tierTitles(rows);
   if (id==='classify')   renderClassifications(rows);
 
   /* Run the heavy requirements extractor lazily - only when the user opens
@@ -322,13 +464,15 @@ function showTab(id, btn){
 function renderAll(){
   var rows = getRows();
   document.getElementById('filter-count').textContent = fmt(rows.length) + ' postings';
+  renderDataNote();
+  document.querySelectorAll('.tab-panel[data-has-stats]').forEach(function(p){ fillStats(p); });
   updateKPIs(rows); renderAlert(rows);
   renderTop10(rows); renderCrossTab(rows);
-  renderTrend(rows); renderIsicBar(rows); tierEmployers(rows); renderOverviewRegions(rows);
+  renderTrend(rows); renderIsicBar(rows); renderAdvertiser(rows); renderOverviewRegions(rows);
   if (APP.activeTab==='roles')      renderRoleTab(rows, APP.activeRole);
   if (APP.activeTab==='regional'){  renderStateBar(rows); renderStateTable(rows); }
   if (APP.activeTab==='regional')   tierSectors(rows);
-  if (APP.activeTab==='explorer'){  renderExplorer(); tierTitles(rows); }
+  if (APP.activeTab==='explorer')   tierTitles(rows);
   if (APP.activeTab==='classify')   renderClassifications(rows);
   tagClassifications();
 }
@@ -338,13 +482,13 @@ var CLS_TAGS = {
   'chart-top10':'o4', 'chart-cross':'o4e', 'chart-trend':'o2', 'chart-isic':'e',
   'ctx-state-occ':'o4', 'ctx-occ-states':'o4', 'ctx-matrix':'o4', 'ctx-summary-table':'o4e',
   'tier-occ-bar':'o4', 'tier-occ-sector':'o4e', 'tier-occ-table':'o4e', 'tier-title-table':'o4e',
-  'tier-region-mix':'o4', 'tier-region-table':'o4e', 'tier-emp-bar':'e', 'tier-emp-table':'o4e',
+  'tier-region-mix':'o4', 'tier-region-table':'o4e',
   'tier-sector-bar':'e', 'tier-sector-geo':'e', 'tier-sector-table':'o4e',
   'chart-states':'e', 'isco4-chart':'o4', 'explorer-table':'o4e', 'sector-chart':'e',
   'explorer-isic-table':'e', 'explorer-isic-guide':'e',
   'cls-region-table':'o4', 'cls-conc-table':'o4', 'cls-state':'o4'
 };
-var CLS_PREFIX = { 'rc-top-':'o4', 'rc-isic-':'e', 'rc-cos-':'e', 'rc-empbysec-':'e' };
+var CLS_PREFIX = { 'rc-top-':'o4', 'rc-isic-':'e' };
 function clsText(k){
   var o4 = 'Occupations: ISCO-08 unit groups (4-digit)';
   var o2 = 'Occupations: ISCO-08 sub-major groups (2-digit)';
@@ -510,6 +654,28 @@ function renderIsicBar(rows){
        ofWhat:'postings', title:'Top 10 '+catPL()+' by postings' });
 }
 
+/* ======= WHO PLACED THE POSTINGS (staffing-agency flag) =================== */
+/* PRD (proposed): postings by temporary staffing agencies are tagged and shown
+   separately, since agency work is generally closed to new non-EU workers in
+   Germany and agency postings may list the agency office, not the workplace. */
+function advertiserOf(v){
+  return /agency/i.test(v) ? 'Recruitment agency' :
+         /aggregator|intermediary/i.test(v) ? 'Job aggregator or intermediary' :
+         /direct/i.test(v) ? 'Direct employer' : 'Not clear';
+}
+var ADV_COLORS = { 'Direct employer':'#1A7B7A', 'Recruitment agency':'#C98A0B',
+                   'Job aggregator or intermediary':'#7A5AA6', 'Not clear':'#9DB5B5' };
+function renderAdvertiser(rows){
+  if (!document.getElementById('chart-advertiser')) return;
+  ensureIdx();
+  var total=rows.length, c={};
+  rows.forEach(function(r){ var a=advertiserOf(DATA.raw.empCat[_rowToIdx.get(r)]||''); c[a]=(c[a]||0)+1; });
+  var items=['Direct employer','Recruitment agency','Job aggregator or intermediary','Not clear']
+    .filter(function(k){ return c[k]; })
+    .map(function(k){ return { label:k, count:c[k], color:ADV_COLORS[k] }; });
+  hBar('chart-advertiser', items, { total:total, wrap:34, ofWhat:'postings', title:'Who placed the postings' });
+}
+
 /* ======= OVERVIEW REGIONS ================================================= */
 function renderOverviewRegions(rows){
   var total=rows.length, c={};
@@ -643,13 +809,7 @@ function buildRoleTab(){
           '<div class="card-head" style="margin-top:4px">'+catPC()+'</div>'+
           '<div class="card-sub">Which '+catPL()+' advertise for this occupation</div>'+
           '<div class="card-body"><div id="rc-isic-'+g.code+'"></div></div></div>'+
-      '</div>'+
-      '<div class="card card-b"><div class="card-head">Top Hiring Companies</div>'+
-        '<div class="card-sub">Employers with the most openings (all states). Colour indicates '+catL()+'.</div>'+
-        '<div class="card-body"><div id="rc-cos-'+g.code+'" style="height:330px"></div></div></div>'+
-      '<div class="card card-g" style="margin-top:14px"><div class="card-head">Top 10 Employers &amp; Top 10 '+catPC()+'</div>'+
-        '<div class="card-sub">Leading hiring organisations within each '+catL()+' for this occupation</div>'+
-        '<div class="tbl-wrap" id="rc-empbysec-'+g.code+'"></div></div>';
+      '</div>';
     wrap.appendChild(p);
   });
   APP.activeRole = DATA.roleGroups.length ? DATA.roleGroups[0].code : null;
@@ -709,58 +869,6 @@ function renderRoleTab(rows, code){
   }).sort(function(a,b){ return b.count-a.count; }).slice(0,10);
   hBar('rc-isic-'+code, itemsS, { total:tot, wrap:24,
        ofWhat:'postings in this occupation', title:g.name+': '+catPL() });
-
-  /* Top companies (pre-computed) */
-  var cos=(DATA.companies[String(code)]||[]).slice(0,15).map(function(d){
-    return { label:d.name, count:d.count, color:isicColor(d.isic) };
-  });
-  hBar('rc-cos-'+code, cos, { total:tot, pct:false, wrap:26, tick:9.5,
-       ofWhat:'postings in this group', title:g.name+': top employers' });
-
-  renderEmployersBySector(code);
-}
-
-function renderEmployersBySector(code){
-  var el=document.getElementById('rc-empbysec-'+code); if(!el) return;
-  var bySector=(DATA.sectorEmployers && DATA.sectorEmployers[String(code)]) || {};
-  var cos=(DATA.companies[String(code)]||[]);
-  if(!cos.length && !Object.keys(bySector).length){
-    el.innerHTML='<p style="padding:12px;color:#7A9C9C;font-size:11px">No employer data available.</p>'; return;
-  }
-
-  /* Table A - the ten most active employers for this occupation, flat. */
-  var html='<div class="card-head" style="padding-left:0;font-size:12px">Top 10 Employers</div>'+
-    '<table class="data-tbl" style="margin-bottom:16px"><thead><tr>'+
-    '<th style="width:28px;text-align:center">#</th><th>Employer</th><th>'+catC()+'</th>'+
-    '<th style="text-align:right">Postings</th></tr></thead><tbody>';
-  cos.slice(0,10).forEach(function(e,i){
-    html+='<tr><td style="color:#7A9C9C;font-size:10px;text-align:center">'+(i+1)+'</td>'+
-      '<td><b>'+esc(e.name)+'</b></td><td style="color:'+isicColor(e.isic)+'">'+esc(e.isic||'-')+'</td>'+
-      '<td class="cnt" style="text-align:right">'+fmt(e.count)+'</td></tr>';
-  });
-  html+='</tbody></table>';
-
-  /* Table B - the ten largest sectors for this occupation, three employers each. */
-  var sectors=Object.keys(bySector).filter(function(s2){ return bySector[s2]&&bySector[s2].length>0; })
-    .sort(function(a,b){
-      var sa=bySector[a].reduce(function(x,e){return x+e.count;},0);
-      var sb=bySector[b].reduce(function(x,e){return x+e.count;},0);
-      return sb-sa;
-    }).slice(0,10);
-  html+='<div class="card-head" style="padding-left:0;font-size:12px">Top 10 '+catPC()+' \u00b7 leading employers in each</div>'+
-    '<table class="data-tbl"><thead><tr>'+
-    '<th style="width:36%">'+catC()+'</th><th style="width:28px;text-align:center">#</th>'+
-    '<th>Employer</th><th style="text-align:right">Postings</th></tr></thead><tbody>';
-  sectors.forEach(function(sector){
-    var emps=(bySector[sector]||[]).slice(0,3), col=isicColor(sector);
-    emps.forEach(function(e,i){
-      html+='<tr>';
-      if(i===0) html+='<td rowspan="'+emps.length+'" style="font-weight:600;color:'+col+';vertical-align:middle;border-left:3px solid '+col+'">'+esc(sector)+'</td>';
-      html+='<td style="color:#7A9C9C;font-size:10px;text-align:center">'+(i+1)+'</td>'+
-        '<td>'+esc(e.name)+'</td><td class="cnt" style="text-align:right">'+fmt(e.count)+'</td></tr>';
-    });
-  });
-  el.innerHTML=html+'</tbody></table>';
 }
 
 /* ======= MAP ============================================================== */
@@ -793,7 +901,7 @@ function renderMap(){
         layer.bindTooltip(
           '<div style="font-family:Outfit,sans-serif;min-width:210px">'+
           '<div style="font-size:14px;font-weight:700;color:#0F5B5A;border-bottom:2px solid #D4940A;padding-bottom:5px;margin-bottom:8px">'+esc(en)+'</div>'+
-          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Vacancies</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
+          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Postings</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Top Roles</div>'+rh+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;margin:8px 0 3px">Top '+catC()+'</div>'+
           '<div style="color:#D4940A;font-weight:600">'+esc(d.topEmp)+'</div></div>',
@@ -816,7 +924,7 @@ function renderMap(){
   var leg=L.control({position:'bottomright'});
   leg.onAdd=function(){ var d=L.DomUtil.create('div');
     d.style.cssText='background:white;padding:10px 14px;border-radius:8px;font-family:Outfit,sans-serif;font-size:11px;border:1px solid #D4E5E5;box-shadow:0 2px 8px rgba(15,46,46,.1)';
-    d.innerHTML='<b style="color:#0F2E2E">Vacancies</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
+    d.innerHTML='<b style="color:#0F2E2E">Postings</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
     return d; };
   leg.addTo(APP.leafletMap);
   var el=document.getElementById('geo-insight');
@@ -851,10 +959,10 @@ function renderStateTable(rows){
   document.getElementById('state-table').innerHTML=html+'</tbody></table>';
 }
 
-/* ======= DATA EXPLORER ==================================================== */
-var EXP_PAGE=0, EXP_SEARCH='', EXP_PS=50, _rowToIdx=null;
+/* ======= ROW INDEX ======================================================== */
+var _rowToIdx=null;
 
-/* Maps a row array back to its index so the raw text columns can be read. */
+/* Maps a row array back to its index so the per-row columns can be read. */
 function ensureIdx(){
   if(!_rowToIdx){ _rowToIdx=new Map(); DATA.rows.forEach(function(r,i){ _rowToIdx.set(r,i); }); }
 }
@@ -928,12 +1036,6 @@ function renderIsicGuide(){
   el.innerHTML=html+'</tbody></table>';
 }
 
-function renderExplorer(){
-  /* The Data Explorer carries only the full posting-level table; the summary
-     views live in the Classifications tab. */
-  renderFullTable();
-}
-
 function renderSummaries(){
   /* Occupation summary at the four-digit ISCO-4 level, respecting active filters. */
   var rows=getRows(), agg={};
@@ -988,80 +1090,6 @@ function renderSectorSummary(){
     el2.innerHTML=h2+'</tbody></table>';
   }
 }
-function explorerSearch(){ EXP_SEARCH=document.getElementById('exp-search').value.toLowerCase(); EXP_PAGE=0; updateResetBtn(); renderFullTable(); }
-
-function renderFullTable(){
-  ensureIdx();
-  var rows=getRows();
-  var R=DATA.raw;
-  var decoded=rows.map(function(r){
-    var i=_rowToIdx.get(r);
-    return {
-      title:R.title[i]||'', date:R.date[i]||'', company:R.company[i]||'',
-      empCat:R.empCat[i]||'', salary:R.salary[i]||'', desc:R.desc[i]||'',
-      req:R.req[i]||'', benefits:R.benefits[i]||'', workType:R.workType[i]||'', url:R.url[i]||'',
-      state:r[0]>=0?DATA.lookup.states[r[0]]:'',
-      isic:r[1]>=0?DATA.lookup.isic[r[1]]:'',
-      grp:(typeof ISCO3_NAMES!=='undefined'&&ISCO3_NAMES[r[3]])||(r[3]?'ISCO '+r[3]:''),
-      occ:(r[4]>=0?DATA.lookup.isco4[r[4]]:null)||'Other',
-      empType:DATA.lookup.empTypes[r[5]]||''
-    };
-  });
-  if(EXP_SEARCH){
-    var q=EXP_SEARCH;
-    decoded=decoded.filter(function(d){
-      return d.title.toLowerCase().indexOf(q)>=0 || d.state.toLowerCase().indexOf(q)>=0 ||
-        d.grp.toLowerCase().indexOf(q)>=0 || d.occ.toLowerCase().indexOf(q)>=0 ||
-        d.company.toLowerCase().indexOf(q)>=0 || d.isic.toLowerCase().indexOf(q)>=0 ||
-        d.desc.toLowerCase().indexOf(q)>=0 || d.empCat.toLowerCase().indexOf(q)>=0;
-    });
-  }
-  var total=decoded.length, totalPages=Math.max(1,Math.ceil(total/EXP_PS));
-  EXP_PAGE=Math.min(EXP_PAGE,totalPages-1);
-  var page=decoded.slice(EXP_PAGE*EXP_PS,(EXP_PAGE+1)*EXP_PS);
-
-  var html='<table class="data-tbl" style="min-width:1800px"><thead><tr>'+
-    '<th style="min-width:30px">#</th><th style="min-width:200px">Job Title</th>'+
-    '<th style="min-width:90px">Date Posted</th><th style="min-width:140px">Company</th>'+
-    '<th style="min-width:130px">State</th><th style="min-width:160px">Occupation (ISCO-4)</th>'+
-    '<th style="min-width:170px">Occupation (ISCO-4)</th><th style="min-width:150px">'+catC()+'</th>'+
-    '<th style="min-width:120px">Listing Type</th><th style="min-width:130px">Contract Type</th>'+
-    '<th style="min-width:80px">Salary</th><th style="min-width:80px">Work Type</th>'+
-    '<th style="min-width:300px">Description</th><th style="min-width:220px">Requirements</th>'+
-    '<th style="min-width:200px">Benefits</th><th style="min-width:60px">URL</th></tr></thead><tbody>';
-  page.forEach(function(d,i){
-    var rowNum=EXP_PAGE*EXP_PS+i+1;
-    html+='<tr>'+
-      '<td style="color:#7A9C9C;font-size:10px;white-space:nowrap">'+rowNum+'</td>'+
-      '<td><b style="font-size:11px;color:#0F2E2E">'+esc(d.title)+'</b></td>'+
-      '<td style="white-space:nowrap;font-size:10px">'+esc(d.date)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.company)+'</td>'+
-      '<td style="font-size:10px"><b>'+esc(d.state)+'</b></td>'+
-      '<td style="color:#1A7B7A;font-size:10px">'+esc(d.occ)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.grp)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.isic)+'</td>'+
-      '<td style="font-size:10px;color:#7A9C9C">'+esc(d.empCat)+'</td>'+
-      '<td style="font-size:10px;white-space:nowrap">'+esc(d.empType)+'</td>'+
-      '<td style="font-size:10px;color:#D4940A">'+esc(d.salary)+'</td>'+
-      '<td style="font-size:10px;white-space:nowrap">'+esc(d.workType)+'</td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.desc)+'">'+esc(d.desc)+'</div></td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.req)+'">'+esc(d.req)+'</div></td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.benefits)+'">'+esc(d.benefits)+'</div></td>'+
-      '<td class="link-cell">'+(d.url?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">View</a>':'')+'</td>'+
-      '</tr>';
-  });
-  document.getElementById('explorer-full').innerHTML=html+'</tbody></table>';
-
-  var navEl=document.getElementById('explorer-nav');
-  var btnOn='padding:5px 12px;border:1px solid #D4E5E5;border-radius:6px;background:#fff;font-family:Outfit,sans-serif;font-size:11px;cursor:pointer;color:#1A7B7A;font-weight:600';
-  var btnOff='padding:5px 12px;border:1px solid #D4E5E5;border-radius:6px;background:#F2F6F6;font-family:Outfit,sans-serif;font-size:11px;cursor:default;color:#B0C8C8';
-  window._expTotalPages=totalPages;
-  navEl.innerHTML=
-    '<button style="'+(EXP_PAGE===0?btnOff:btnOn)+'" '+(EXP_PAGE===0?'disabled':'')+' onclick="EXP_PAGE=Math.max(0,EXP_PAGE-1);renderFullTable()">Prev</button>'+
-    '<span style="color:#3D6060">Page <b>'+(EXP_PAGE+1)+'</b> of <b>'+totalPages+'</b> · <b>'+fmt(total)+'</b> matching postings</span>'+
-    '<button style="'+(EXP_PAGE>=totalPages-1?btnOff:btnOn)+'" '+(EXP_PAGE>=totalPages-1?'disabled':'')+' onclick="EXP_PAGE=Math.min(window._expTotalPages-1,EXP_PAGE+1);renderFullTable()">Next</button>';
-}
-
 /* ======= CLASSIFICATIONS (ISCO-4 occupations + ISIC-2 sectors, national + regional) === */
 var CLS_VIEW='national';
 function showClassView(v, btn){
@@ -1455,7 +1483,6 @@ function renderTiers(){
   if (TIER_VIEW==='occ')      tierOccupations(rows);
   if (TIER_VIEW==='title')    tierTitles(rows);
   if (TIER_VIEW==='region')   tierRegions(rows);
-  if (TIER_VIEW==='employer') tierEmployers(rows);
   if (TIER_VIEW==='sector')   tierSectors(rows);
 }
 
@@ -1642,46 +1669,6 @@ function tierRegions(rows){
   document.getElementById('tier-region-table').innerHTML = h + '</tbody></table>';
 }
 
-/* ---- 4. Employers --------------------------------------------------------- */
-function tierEmployers(rows){
-  ensureIdx();
-  var total = rows.length, c = {}, byCo = {};
-  rows.forEach(function(r){
-    var n = (DATA.raw.company[_rowToIdx.get(r)] || '').trim();
-    if (!n || n==='-') return;
-    c[n] = (c[n]||0)+1;
-    (byCo[n]=byCo[n]||[]).push(r);
-  });
-  var ranked = rankOf(c, total), top = ranked.slice(0, 25);
-
-  var top10e = ranked.slice(0,10).reduce(function(s2,d){ return s2+d.count; },0);
-  ensureIdx();
-  var staffN = rows.filter(function(r){ return /recruitment agency|job aggregator/i.test(DATA.raw.empCat[_rowToIdx.get(r)]||''); }).length;
-  kpi('temp-k1', fmt(ranked.length), 'Distinct Employers', 'Companies advertising at least one posting in the selection');
-  kpi('temp-k2', ranked[0] ? ranked[0].label : '-', 'Most Active Employer', ranked[0] ? fmt(ranked[0].count)+' postings, '+ranked[0].share.toFixed(1)+'% of the selection' : '');
-  kpi('temp-k3', pct(top10e,total)+'%', 'Share of the 10 Largest Employers', fmt(top10e)+' postings come from the ten most active companies');
-  kpi('temp-k4', pct(staffN,total)+'%', 'Advertised via Agencies', fmt(staffN)+' postings were listed by recruitment agencies or aggregators');
-
-  hBar('tier-emp-bar', top.slice(0, 10).map(function(d){
-    var sub = byCo[d.label] || [];
-    var sec = leadBy(sub, function(r){ return r[1]>=0 ? DATA.lookup.isic[r[1]] : null; });
-    return { label:d.label, count:d.count, color:isicColor(sec) };
-  }), { total:total, pct:false, wrap:30, ofWhat:'postings',
-        title:'Top 10 employers by postings' });
-
-  var h = '<table class="data-tbl"><thead><tr><th>Rank</th><th>Employer</th><th>Postings</th><th>Share</th>'+
-          '<th>Employer sector</th><th>Leading occupation</th><th>Leading region</th></tr></thead><tbody>';
-  top.forEach(function(d, i){
-    var sub = byCo[d.label] || [];
-    h += '<tr><td class="num">'+(i+1)+'</td><td><b>'+esc(d.label)+'</b></td>'+
-         '<td class="cnt">'+fmt(d.count)+'</td><td class="num">'+d.share.toFixed(1)+'%</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[1]>=0 ? DATA.lookup.isic[r[1]] : null; }))+'</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[4]>=0 ? DATA.lookup.isco4[r[4]] : null; }))+'</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[0]>=0 ? DATA.lookup.states[r[0]] : null; }))+'</td></tr>';
-  });
-  document.getElementById('tier-emp-table').innerHTML = h + '</tbody></table>';
-}
-
 /* ---- 5. Employer sectors -------------------------------------------------- */
 function tierSectors(rows){
   ensureIdx();
@@ -1698,8 +1685,8 @@ function tierSectors(rows){
   rows.forEach(function(r){
     if (r[1]<0) return;
     var sec2 = DATA.lookup.isic[r[1]];
-    var co = (DATA.raw.company[_rowToIdx.get(r)] || '').trim();
-    if (co && co!=='-') (coBySec[sec2]=coBySec[sec2]||{})[co]=1;
+    var co = DATA.raw.empKey[_rowToIdx.get(r)];
+    if (co) (coBySec[sec2]=coBySec[sec2]||{})[co]=1;
   });
   var allCos = {};
   Object.keys(coBySec).forEach(function(sec2){ Object.keys(coBySec[sec2]).forEach(function(co){ allCos[co]=1; }); });
@@ -1759,7 +1746,7 @@ function tierSectors(rows){
   top.forEach(function(d, i){
     var sub = bySec[d.label] || [];
     var cos = {};
-    sub.forEach(function(r){ var n = DATA.raw.company[_rowToIdx.get(r)]; if (n && n!=='-') cos[n]=1; });
+    sub.forEach(function(r){ var n = DATA.raw.empKey[_rowToIdx.get(r)]; if (n) cos[n]=1; });
     h += '<tr><td class="num">'+(i+1)+'</td><td><b>'+esc(d.label)+'</b></td>'+
          '<td class="cnt">'+fmt(d.count)+'</td><td class="num">'+d.share.toFixed(1)+'%</td>'+
          '<td class="num">'+fmt(Object.keys(cos).length)+'</td>'+
@@ -1803,7 +1790,7 @@ function buildStaticTabs(){
     var btn=document.createElement('button');
     btn.className='tab-btn'; btn.textContent=t.label;
     btn.onclick=function(){ showTab(t.id,btn); };
-    nav.appendChild(btn);
+    nav.insertBefore(btn, document.getElementById('dn-toggle'));
 
     var sec=document.createElement('section');
     sec.id='tab-'+t.id; sec.className='tab-panel';
@@ -1813,6 +1800,8 @@ function buildStaticTabs(){
     fetch(t.file).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
       .then(function(html){
         sec.innerHTML=html;
+        markUnvalidated(sec);
+        if (sec.querySelector('[data-stat]')){ sec.setAttribute('data-has-stats','1'); fillStats(sec); }
         /* Populate sector glossary immediately (cheap), but DEFER the heavy
            requirements extractor until the user actually opens the tab - running it at load froze the whole dashboard. Mark what's pending. */
         populateAboutSectors(sec);

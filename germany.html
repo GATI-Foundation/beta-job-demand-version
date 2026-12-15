@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261113-3" />
-  <link rel="stylesheet" href="assets/css/landing.css?v=20261113-3" />
-  <link rel="stylesheet" href="assets/css/footer.css?v=20261113-3" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261204-5" />
+  <link rel="stylesheet" href="assets/css/landing.css?v=20261204-5" />
+  <link rel="stylesheet" href="assets/css/footer.css?v=20261204-5" />
 </head>
 <body>
   <header class="site-head">
@@ -50,7 +50,7 @@
     <section class="wrap sectors">
       <div class="sectors__head">
         <h2>Choose a sector</h2>
-        <p class="muted">The landing counts come from tiny per-sector meta.json files; each dashboard reads the full CSV only when you open it.</p>
+        <p class="muted">Each card shows the number of job postings in that sector's snapshot. Figures are advertised postings, not vacancies or hires.</p>
       </div>
       <div id="sector-grid" class="sector-grid" role="list">
         <!-- cards injected by landing.js -->
@@ -60,12 +60,14 @@
     <!-- Data note -->
     <section class="wrap datanote">
       <div class="card datanote__card">
-        <h3>How the data flows</h3>
+        <h3>About the data</h3>
         <p class="muted">
-          Each sector card opens the same dashboard shell, pointed at that sector via
-          <code class="mono">dashboard.html?sector=&lt;id&gt;</code>. The dashboard fetches the sector's
-          clean CSV, builds the data model in the browser, and renders the charts: no server needed.
-          The CSV location is set once in <code class="mono">assets/js/sectors.js</code>.
+          GATI analysis of every job posting live on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse
+          when the data was collected (20 November 2026). Each posting is coded from the BA occupation
+          (KldB 2010) to ISCO-08 and each employer to an industry (ISIC Rev.4). The figures show what
+          employers advertised: they are postings, not vacancies filled or hires, and they do not update
+          in real time. Sectors with fewer than 50,000 counted postings are shown as indicative. Each
+          dashboard states its exact dates, counts, exclusions and limitations in its Data notes.
         </p>
       </div>
     </section>
@@ -98,8 +100,8 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="assets/js/sectors.js?v=20261113-3"></script>
-  <script src="assets/js/landing.js?v=20261113-3"></script>
+  <script src="assets/js/sectors.js?v=20261204-5"></script>
+  <script src="assets/js/landing.js?v=20261204-5"></script>
 
 <!-- Back-to-top button -->
 <style>
