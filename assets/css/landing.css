@@ -81,3 +81,22 @@
   .hero { padding: 48px 0 28px; }
   .site-nav { display: none; }
 }
+
+/* All four sectors together (overview.js) */
+.overview { margin-top: 8px; margin-bottom: 36px; }
+.ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+.ov-kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.ov-kpi b { font-family: Outfit, sans-serif; font-size: 26px; color: var(--teal); line-height: 1.1; }
+.ov-kpi span { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); }
+.ov-kpi small { font-size: 12px; color: var(--muted); }
+.ov-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--ink-soft); margin: 4px 0 12px; }
+.ov-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ov-card { padding: 16px 18px; }
+.ov-card h3 { font-size: 15px; margin: 0 0 10px; }
+.ov-row { display: grid; grid-template-columns: minmax(0, 42%) 1fr 64px; align-items: center; gap: 10px; font-size: 12.5px; padding: 3px 0; }
+.ov-lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); }
+.ov-bar { display: flex; height: 12px; background: var(--line-soft); border-radius: 3px; overflow: hidden; }
+.ov-bar i { display: block; height: 100%; }
+.ov-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (max-width: 860px) { .ov-kpis { grid-template-columns: 1fr 1fr; } .ov-grid { grid-template-columns: 1fr; } }
