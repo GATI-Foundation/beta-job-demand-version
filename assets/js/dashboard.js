@@ -266,7 +266,7 @@ function noteCaveats(head){
    descriptions, method paragraphs, footnotes under tables, and cards that are
    nothing but prose) folds away behind the same "i". Charts, tables, maps and
    the data lists built by script stay visible.                              */
-var FOLD_SEL = '.gloss-desc, .meth-body, .card-body > p, :scope > p, .fold-text';
+var FOLD_SEL = '.gloss-desc, .meth-title, .meth-body, p, .fold-text';
 function markFoldText(card){
   var found = false;
   card.querySelectorAll(FOLD_SEL).forEach(function(el){
