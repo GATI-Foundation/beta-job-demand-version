@@ -7,7 +7,7 @@
   <meta name="description" content="GATI's labour-market demand dashboards across skills-mobility corridors. Choose a destination country to explore sector-level demand.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/footer.css?v=20261113-3">
+  <link rel="stylesheet" href="assets/css/footer.css?v=20261204-5">
   <style>
     :root{ --teal:#0F5B5A; --teal2:#1A7B7A; --gold:#C98A0B; --gold2:#D4940A; --ink:#22312F; --soft:#7A9C9C; --bg:#F5F8F8; }
     *{margin:0;padding:0;box-sizing:border-box}
@@ -101,9 +101,9 @@
   <section class="hero">
     <p class="eyebrow">Global Skills Mobility · Demand Intelligence</p>
     <h1>Where the world is hiring, corridor by corridor.</h1>
-    <p>Sector-level labour-market demand dashboards for GATI's skills-mobility corridors, built from live job-posting
-       data, classified to international standards (ISCO-08, ISIC Rev.4). Choose a destination country to explore its
-       sector dashboards.</p>
+    <p>Sector-level labour-market demand dashboards for GATI's skills-mobility corridors, built from a dated snapshot
+       of online job postings and classified to international standards (ISCO-08, ISIC Rev.4). The figures show
+       advertised demand, not hires or vacancies, and do not update in real time.</p>
   </section>
 
   <section class="countries" id="country-grid"><!-- filled by script --></section>
@@ -136,7 +136,7 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261113-3"></script>
+<script src="assets/js/sectors.js?v=20261204-5"></script>
 <script>
   /* rotating quotes during the loader */
   var QUOTES = [
@@ -155,7 +155,9 @@
 
     /* build the country grid from the shared registry in sectors.js */
     var grid = document.getElementById('country-grid');
-    (window.COUNTRIES || []).forEach(function(c){
+    /* First release covers Germany only (PRD review): other corridors are
+       added once the Germany dashboard is stable, so inactive ones are not shown. */
+    (window.COUNTRIES || []).filter(function(c){ return c.active; }).forEach(function(c){
       var el = document.createElement(c.active ? 'a' : 'div');
       el.className = 'cty ' + (c.active ? 'on' : 'off');
       if (c.active) el.href = c.id + '.html';

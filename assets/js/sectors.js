@@ -34,6 +34,10 @@ const SECTORS = [
     id: "healthcare", label: "Healthcare", csv: "healthcare.csv",
     tagline: "Nurses, doctors, care & allied health",
     scope: "ISCO 22 · 32 · 53", accent: "#0F5B5A",
+    /* Sector scope rule: only postings in these ISCO-08 groups count as this
+       sector's demand. 2-digit entries match the sub-major group, 4-digit
+       entries match a single unit group. */
+    scopeIsco: [22, 32, 53],
     source: "Bundesagentur f\u00fcr Arbeit \u00b7 Jobb\u00f6rse", weekWindow: 26,
     kpiNoun: "Clinical Healthcare",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",     // used in KPI/alert copy
@@ -47,7 +51,8 @@ const SECTORS = [
   {
     id: "hospitality", label: "Hospitality", csv: "hospitality.csv",
     tagline: "Hotels, kitchens, service & events",
-    scope: "ISCO 14 · 51 · 91 · 94", accent: "#C4880C",
+    scope: "ISCO 14 · 51 · 91 · 94 · 4224", accent: "#C4880C",
+    scopeIsco: [14, 51, 91, 94, 4224],   /* 4224 hotel receptionists, named in the PRD */
     source: "Bundesagentur f\u00fcr Arbeit \u00b7 Jobb\u00f6rse", weekWindow: 26, kpiNoun: "Hospitality",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",
     staticTabs: [
@@ -61,6 +66,7 @@ const SECTORS = [
     tagline: "Skilled building trades & site labour",
     scope: "ISCO 71 · 72 · 74 · 93", accent: "#2D9B9A",
     source: "Bundesagentur f\u00fcr Arbeit \u00b7 Jobb\u00f6rse", weekWindow: 26, kpiNoun: "Construction",
+    scopeIsco: [71, 72, 74, 93],
     staticTabs: [
       { id: "about", label: "About & Methods", file: "content/construction-ba-about.html" },
       { id: "indicators", label: "BA Indicators", file: "content/construction-ba-indicators.html" }
@@ -71,6 +77,7 @@ const SECTORS = [
     id: "logistics", label: "Logistics & Transport", csv: "logistics.csv",
     tagline: "Drivers, warehouse, dispatch & supply chain",
     scope: "ISCO 83 · 93 · 43", accent: "#3B6E8F",
+    scopeIsco: [83, 93, 43],
     source: "Bundesagentur f\u00fcr Arbeit \u00b7 Jobb\u00f6rse", weekWindow: 26, kpiNoun: "Logistics",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",
     staticTabs: [
@@ -131,3 +138,35 @@ function getSector(id) { return SECTORS.find(function (s) { return s.id === id; 
 SECTORS.forEach(function (s) {
   if (s.csv && s.csv.indexOf("/") === -1) s.csv = "data/" + GATI_COUNTRY + "/" + s.csv;
 });
+
+/* ---------------------------------------------------------------------------
+   PUBLICATION RULES - shared by the dashboard (data-loader.js) and the sector
+   cards (landing.js) so both always count the same postings. Each posting is
+   checked in this order and fails on the first rule it breaks:
+     "duplicate"     a repeat of a Posting_Key / Job_ID already seen
+     "unclassified"  no ISCO-08 occupation code
+     "outOfScope"    occupation outside the sector's ISCO groups (scopeIsco)
+     "unclearCat"    employer industry missing or low-confidence
+   Returns "" when the posting is counted.
+   --------------------------------------------------------------------------- */
+const GATI_RULES = {
+  catClear: function (category, confidence) {
+    var conf = String(confidence || "").trim().toLowerCase(), cat = String(category || "").trim();
+    if (conf === "low") return false;
+    return !!cat && !/^(not specified|not clear|unclear|unknown)$/i.test(cat);
+  },
+  inScope: function (sector, isco4, isco2) {
+    var scope = (sector && sector.scopeIsco) || [];
+    if (!scope.length) return true;
+    return scope.some(function (c) { return c >= 1000 ? isco4 === c : isco2 === c; });
+  },
+  /* p = { key, isco4, isco2, catClear }, seen = {} shared across one file */
+  reason: function (p, sector, seen) {
+    if (p.key) { if (seen[p.key]) return "duplicate"; seen[p.key] = 1; }
+    if (isNaN(p.isco4)) return "unclassified";
+    if (!GATI_RULES.inScope(sector, p.isco4, p.isco2)) return "outOfScope";
+    if (!p.catClear) return "unclearCat";
+    return "";
+  }
+};
+if (typeof window !== "undefined") window.GATI_RULES = GATI_RULES;

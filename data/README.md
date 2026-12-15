@@ -1,25 +1,37 @@
-# data/ — clean sector CSVs
+# data/: public sector files
 
-Put one clean CSV per sector here. The dashboard for a sector loads the file
-named in `assets/js/sectors.js`.
+These are the files the public dashboard loads, one per sector, under
+`data/<country>/<sector>.csv`. They are built by `npm run build:data` and
+carry no posting text, links, employer names or contact details.
 
-Expected filenames (default config):
+## Where the full files go
 
-| Sector        | File                  |
-| ------------- | --------------------- |
-| Healthcare    | `healthcare.csv`      |
-| Hospitality   | `hospitality.csv`     |
-| Construction  | `construction.csv`    |
-| Logistics     | `logistics.csv`       |
+The full pipeline output (`ba_kaggle_pipeline.ipynb`, cell 11), with company
+names, links and any posting text, is restricted data. Keep it in `data-private/<country>/<sector>.csv`.
+That folder is git-ignored and is never committed or deployed.
 
-`healthcare.csv` currently contains a small **sample** so the dashboard runs out
-of the box. Replace it with your real clean CSV (same columns) and add the other
-three.
+```
+data-private/germany/healthcare.csv   full pipeline output (restricted)
+        │  npm run build:data
+        ▼
+data/germany/healthcare.csv           public file the dashboard loads
+```
 
-Columns used (from the final classifier output):
-`Job_Title, Job_Category, ISCO_4, ISCO_3, ISCO_2, ISCO_4_name, State,
-Company_Name, Employer_Category, Date_Posted, Employment_type, Salary,
-Description, Requirements, Benefits, Work_Type, Job_URL, Job_ID, Scope_Category`
+## What the build does
 
-Rows whose `Scope_Category` (or `Job_Category`) is `Out of Scope` /
-`CLASSIFICATION_FAILED`, or that have no `ISCO_4`, are dropped from the analysis.
+| Source column | Public file |
+| --- | --- |
+| `Company_Name` | replaced by `Employer_Key`, a one-way hash used only to count distinct employers |
+| `Job_ID` | replaced by `Posting_Key`, a one-way hash used to remove duplicates |
+| `Description`, `Requirements`, `Benefits` | dropped, after the visa and job-requirement rules run on them |
+| `Job_URL`, `Salary` (free text) | dropped |
+| `Job_Title`, `Title_DE` | kept, with email addresses and phone numbers removed |
+| BA extras (`KldB_5`, `Skill_Level`, `In_ISCO_Scope`, `PLZ`, `Days_Open`, `Salary_Min_Monthly_EUR`, `Salary_Max_Monthly_EUR`, `Posting_Source`, `Core_Employer_Type`, `German_CEFR_Level`, `Visa_Sponsorship_Flag`, `Relocation_Support_Flag`, `BA_Hard_To_Fill_Flag`) | kept unchanged |
+| (new) `Visa_Tags`, `Job_Tags` | rule results, `\|`-separated, read by the Qualifications and Visa tabs |
+
+Coded columns (`ISCO_*`, `State`, `City`, `Employer_Category`, `Employer_ISIC_*`,
+`Date_Posted`, `Date_Scraped`, `Employment_type`, `Work_Type`, `Employer_Type_Raw`
+and the confidence and source columns) pass through unchanged.
+
+After replacing a file in `data-private/`, run `npm run build:data` and commit
+only the changed files under `data/`.

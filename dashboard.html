@@ -10,8 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/css/dashboard.css?v=20261113-3">
-<link rel="stylesheet" href="assets/css/footer.css?v=20261113-3">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=20261215-1">
+<link rel="stylesheet" href="assets/css/footer.css?v=20261215-1">
 </head>
 <body>
 
@@ -36,11 +36,6 @@
     <select id="flt-isic" onchange="applyFilters()" aria-label="Filter by employer type">
       <option value="ALL">All Employer Types</option>
     </select>
-    <div class="hdr-toggles">
-      <label title="Removes rows that repeat the exact same Job ID (a scraping artifact). The current files have no repeated IDs, so this changes nothing today."><input type="checkbox" id="flt-genuine" checked onchange="applyFilters()"> Remove Duplicate Job IDs</label>
-      <label title="Hides postings whose employer industry could not be identified with confidence (Low confidence, empty or unclear)."><input type="checkbox" id="flt-clearcat" checked onchange="applyFilters()"> Hide Unclear Employer Categories</label>
-      <label title="Hides postings that have no ISCO-08 occupation code."><input type="checkbox" id="flt-clearocc" checked onchange="applyFilters()"> Hide Unclassified Occupations</label>
-    </div>
     <button type="button" id="flt-reset" class="hdr-reset" onclick="resetFilters()" disabled
             title="Reset all filters to the default view" aria-label="Reset all filters to the default view">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.2 1.8v2.8H5"/></svg>
@@ -60,14 +55,25 @@
 })();
 </script>
 
-<!-- TAB NAV (Overview/Roles/Regional/Explorer fixed; static tabs appended by JS) -->
+<!-- TAB NAV (Overview/Roles/Regional/Job Titles fixed; static tabs appended by JS) -->
 <nav id="tab-nav">
   <button class="tab-btn active" onclick="showTab('overview',this)">Overview</button>
   <button class="tab-btn" onclick="showTab('roles',this)">Role Analysis</button>
   <button class="tab-btn" onclick="showTab('regional',this)">Regional Map</button>
-  <button class="tab-btn" onclick="showTab('explorer',this)">Data Explorer</button>
+  <button class="tab-btn" onclick="showTab('explorer',this)">Job Titles</button>
   <button class="tab-btn" onclick="showTab('classify',this)">Classifications</button>
+  <!-- static tabs are inserted before this toggle by buildStaticTabs() -->
+  <button type="button" id="dn-toggle" class="dn-toggle" aria-expanded="false" aria-controls="data-note" hidden
+          onclick="toggleDataNote()" title="Source, dates, what is counted, and limitations">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.9v.1"/></svg>
+    Data notes <span class="dn-chev" aria-hidden="true">&#9662;</span>
+  </button>
 </nav>
+
+<!-- DATA NOTES: source, dates, counts, filters, exclusions and limitations.
+     Folded away by default and opened from the "Data notes" toggle at the end
+     of the tab bar (filled by renderDataNote in dashboard.js). -->
+<div id="data-note" class="data-note" role="region" aria-label="Data notes" hidden></div>
 
 <!-- LOAD / ERROR STATUS -->
 <div id="db-status">
@@ -80,7 +86,6 @@
 
 <!-- ====== OVERVIEW ====== -->
 <section id="tab-overview" class="tab-panel active" hidden>
-  <div class="data-banner" id="data-banner"></div>
 
   <div class="kpi-row">
     <div class="kpi-card"><div class="kpi-accent" style="background:#1A7B7A"></div><div class="kpi-body" id="kpi-total"></div></div>
@@ -89,7 +94,7 @@
     <div class="kpi-card"><div class="kpi-accent" style="background:#0F5B5A"></div><div class="kpi-body" id="kpi-geo"></div></div>
   </div>
 
-  <div id="ov-alert" class="alert-box"></div>
+  <div id="ov-alert" class="alert-box" data-keep-open></div>
 
   <div class="card card-t">
     <div class="card-head">Top 10 Roles by Demand Share</div>
@@ -110,25 +115,19 @@
   </div>
 
   <div class="card card-g" style="margin-top:14px">
-    <div class="card-head">Who Is Hiring?</div>
-    <div class="card-sub">The ten largest employer sectors by demand, each measured as a percentage of all postings, with the full card width so every sector name is readable. The Data Explorer tab carries the full sector list and a guide to what each category includes.</div>
+    <div class="card-head" data-unvalidated>Who Is Hiring?</div>
+    <div class="card-sub">The ten largest employer sectors by demand, each measured as a percentage of all postings, with the full card width so every sector name is readable. The Classifications tab carries the full sector list and a guide to what each category includes.</div>
     <div class="card-body"><div id="chart-isic"></div></div>
   </div>
 
-  <div class="card card-t" style="margin-top:14px">
-    <div class="card-head">Top 10 Employers</div>
-    <div class="card-sub">The organisations advertising the most postings across the whole sector, coloured by their employer sector. Role Analysis shows the same ranking within a single occupation.</div>
-    <div class="card-body"><div id="tier-emp-bar"></div></div>
-  </div>
-
   <div class="card card-b" style="margin-top:14px">
-    <div class="card-head">Top 25 Employers</div>
-    <div class="card-sub">Each employer with its posting count, share of postings, employer sector, and the occupation and state it recruits for most.</div>
-    <div class="tbl-wrap" id="tier-emp-table"></div>
+    <div class="card-head">Who Placed the Postings</div>
+    <div class="card-sub">Postings placed directly by employers, by recruitment agencies and by job aggregators. Data notes explain why this matters for hiring from outside the EU.</div>
+    <div class="card-body"><div id="chart-advertiser"></div></div>
   </div>
 
   <div class="card card-t" style="margin-top:14px">
-    <div class="card-head">Regions ranked by posting volume</div>
+    <div class="card-head" data-unvalidated>Regions ranked by posting volume</div>
     <div class="card-sub">The ten German states holding the most postings in the current selection, so the geography of demand is visible at a glance. The Regional Map tab carries the full state breakdown.</div>
     <div class="card-body"><div id="ov-region-pareto" style="height:280px"></div></div>
   </div>
@@ -142,52 +141,36 @@
 
 <!-- ====== REGIONAL MAP ====== -->
 <section id="tab-regional" class="tab-panel" hidden>
-  <div class="insight-box" id="geo-insight">Loading geographic data…</div>
+  <div class="insight-box" id="geo-insight" data-keep-open>Loading geographic data…</div>
   <div class="grid-map">
     <div class="card card-t" style="overflow:hidden">
-      <div class="card-head" id="map-head">Vacancies Across Germany</div>
-      <div class="card-sub">Darker states carry more vacancies. Hover any state to read its leading occupations and its largest employer sector.</div>
+      <div class="card-head" id="map-head" data-unvalidated>Job Postings Across Germany</div>
+      <div class="card-sub">Darker states carry more postings. Hover any state to read its leading occupations and its largest employer sector.</div>
       <div id="geo-map"></div>
     </div>
     <div class="card card-g">
-      <div class="card-head">States Ranked by Demand</div>
+      <div class="card-head" data-unvalidated>States Ranked by Postings</div>
       <div class="card-sub">Every region that carries state-level location data, ranked by its share of postings.</div>
       <div class="card-body"><div id="chart-states" style="height:460px"></div></div>
     </div>
   </div>
   <div class="card card-b">
-    <div class="card-head">Full State Breakdown</div>
+    <div class="card-head" data-unvalidated>Full State Breakdown</div>
     <div class="card-sub">Every state sorted by posting volume, with its leading employer sector and share of national demand.</div>
     <div class="tbl-wrap" id="state-table"></div>
   </div>
   <div class="card card-g" style="margin-top:14px">
-    <div class="card-head">Where Each Employer Sector Recruits</div>
+    <div class="card-head" data-unvalidated>Where Each Employer Sector Recruits</div>
     <div class="card-sub">How each of the ten largest employer sectors spreads its postings across the states. Each row adds up to 100% of that sector's postings, so the view shows where a sector recruits rather than how large it is.</div>
     <div class="card-body"><div id="tier-sector-geo" style="height:420px"></div></div>
   </div>
 </section>
 
-<!-- ====== DATA EXPLORER ====== -->
+<!-- ====== JOB TITLES ====== -->
 <section id="tab-explorer" class="tab-panel" hidden>
-  <div class="note-box" id="explorer-note">
-    This is the raw posting-level data behind every chart in the dashboard, and all of the header filters for state, employer type and duplicate Job IDs apply to it. Each row is a single job posting. Long description, requirement and benefit text is shortened to three lines to keep the table readable, and the complete text appears when you hover over the cell; the original listing is always one click away through the link in the final column.
-  </div>
   <div class="card card-b">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px;gap:12px;flex-wrap:wrap">
-      <div>
-        <div class="card-head" style="padding:0">Full Posting-Level Data</div>
-        <div class="card-sub" style="padding:0;margin-top:2px">Every individual posting with its title, date, description, requirements and original link, shown 50 rows to a page. Long text is shortened to three lines and opens in full when you hover over it.</div>
-      </div>
-      <div>
-        <input id="exp-search" type="text" placeholder="Search by title, state or occupation..." oninput="explorerSearch()" style="padding:5px 10px;border:1px solid #D4E5E5;border-radius:6px;font-size:11px;font-family:Outfit,sans-serif;width:240px;outline:none">
-      </div>
-    </div>
-    <div class="tbl-wrap" id="explorer-full"></div>
-    <div id="explorer-nav" style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid #D4E5E5;font-size:11px"></div>
-  </div>
-  <div class="card card-b" style="margin-top:14px">
     <div class="card-head">Top 25 Advertised Job Titles</div>
-    <div class="card-sub">The job titles employers use most often across the sector, with the number of postings, the ISCO-4 occupation each title was classified into, and the employer sector that advertises it most.</div>
+    <div class="card-sub">The job titles employers use most often across the sector, with the number of postings, the ISCO-4 occupation each title was classified into, and the employer sector that advertises it most. Only titles and counts are shown: the dashboard publishes no employer names, links or posting text.</div>
     <div class="tbl-wrap" id="tier-title-table"></div>
   </div>
 </section>
@@ -307,12 +290,12 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261113-3"></script>
-<script src="assets/js/data-loader.js?v=20261113-3"></script>
-<script src="assets/js/requirements-extractor.js?v=20261113-3"></script>
-<script src="assets/js/role-meta.js?v=20261113-3"></script>
-<script src="assets/js/chart-kit.js?v=20261113-3"></script>
-<script src="assets/js/dashboard.js?v=20261113-3"></script>
+<script src="assets/js/sectors.js?v=20261215-1"></script>
+<script src="assets/js/data-loader.js?v=20261215-1"></script>
+<script src="assets/js/requirements-extractor.js?v=20261215-1"></script>
+<script src="assets/js/role-meta.js?v=20261215-1"></script>
+<script src="assets/js/chart-kit.js?v=20261215-1"></script>
+<script src="assets/js/dashboard.js?v=20261215-1"></script>
 
 <!-- Back-to-top button -->
 <style>
@@ -343,411 +326,6 @@
 </script>
 
 
-<!-- ============================================================
-     GATI AI PANEL - "Ask the data"
-     Floating Gemini-style button + slide-up chat drawer.
-     Context is built from live dashboard state, never raw CSV.
-     ============================================================ -->
-<style>
-/* ---------- FAB (floating action button) ---------- */
-#ai-fab{
-  position:fixed;bottom:76px;right:20px;z-index:1100;
-  display:flex;align-items:center;gap:9px;
-  background:#fff;border:none;border-radius:999px;
-  padding:10px 16px 10px 12px;
-  box-shadow:0 4px 20px rgba(15,46,46,.18),0 1px 4px rgba(15,46,46,.12);
-  cursor:pointer;
-  animation:fabIn .6s 1.2s cubic-bezier(.2,.8,.3,1) both;
-  transition:box-shadow .2s,transform .15s}
-@keyframes fabIn{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
-#ai-fab:hover{box-shadow:0 6px 26px rgba(15,46,46,.26);transform:translateY(-1px)}
-#ai-fab:active{transform:scale(.97)}
-#ai-fab.open{display:none}
-/* Gemini rainbow shimmer on the icon */
-.ai-gem{width:26px;height:26px;flex-shrink:0;animation:gemSpin 6s linear infinite}
-@keyframes gemSpin{to{filter:hue-rotate(360deg)}}
-.ai-fab-label{font:600 12.5px 'Outfit',sans-serif;color:#0F5B5A;letter-spacing:.01em;white-space:nowrap}
-
-/* ---------- DRAWER ---------- */
-#ai-drawer{
-  position:fixed;bottom:0;right:0;z-index:1099;
-  width:min(420px,100vw);
-  background:#fff;border-radius:18px 18px 0 0;
-  box-shadow:0 -4px 32px rgba(15,46,46,.18);
-  display:flex;flex-direction:column;
-  max-height:0;overflow:hidden;
-  transition:max-height .35s cubic-bezier(.4,0,.2,1)}
-#ai-drawer.open{max-height:560px}
-#ai-drawer-head{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px 16px 12px;border-bottom:1px solid #E4EEEE;flex-shrink:0}
-.ai-drawer-title{display:flex;align-items:center;gap:8px;
-  font:600 13.5px 'Outfit',sans-serif;color:#0F2E2E}
-#ai-close{background:none;border:none;cursor:pointer;color:#7A9C9C;
-  font-size:20px;line-height:1;padding:2px 4px;border-radius:6px}
-#ai-close:hover{background:#EAF4F4;color:#0F5B5A}
-#ai-messages{
-  flex:1;overflow-y:auto;padding:14px 16px;
-  display:flex;flex-direction:column;gap:10px;min-height:0}
-/* message bubbles */
-.ai-msg{max-width:88%;font-size:12.5px;line-height:1.65;border-radius:12px;padding:9px 13px;
-  animation:msgIn .25s ease both}
-@keyframes msgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.ai-msg.user{align-self:flex-end;background:#0F5B5A;color:#fff;border-bottom-right-radius:3px}
-.ai-msg.ai{align-self:flex-start;background:#F0F7F7;color:#0F2E2E;border-bottom-left-radius:3px}
-.ai-msg.ai b{color:#0F5B5A}
-/* typing indicator */
-.ai-typing{align-self:flex-start;display:flex;gap:4px;padding:10px 14px;
-  background:#F0F7F7;border-radius:12px 12px 12px 3px}
-.ai-typing span{width:6px;height:6px;border-radius:50%;background:#7A9C9C;
-  animation:dot .9s infinite both}
-.ai-typing span:nth-child(2){animation-delay:.18s}
-.ai-typing span:nth-child(3){animation-delay:.36s}
-@keyframes dot{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
-/* suggested chips */
-#ai-chips{padding:0 16px 10px;display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0}
-.ai-chip{font:500 11px 'Outfit',sans-serif;color:#0F5B5A;background:#EAF4F4;
-  border:1px solid #C4DFE0;border-radius:999px;padding:4px 11px;cursor:pointer;
-  transition:background .15s,border-color .15s;white-space:nowrap}
-.ai-chip:hover{background:#D4EEF0;border-color:#1A7B7A}
-/* input row */
-#ai-input-row{display:flex;gap:8px;padding:10px 14px 14px;flex-shrink:0;border-top:1px solid #E4EEEE}
-#ai-input{flex:1;border:1.5px solid #C4DFE0;border-radius:10px;padding:8px 12px;
-  font:400 12.5px 'Outfit',sans-serif;color:#0F2E2E;resize:none;min-height:38px;max-height:96px;
-  outline:none;transition:border-color .18s}
-#ai-input:focus{border-color:#0F5B5A}
-#ai-send{width:38px;height:38px;border:none;border-radius:10px;cursor:pointer;flex-shrink:0;
-  background:#0F5B5A;color:#fff;display:flex;align-items:center;justify-content:center;
-  transition:background .18s,transform .12s}
-#ai-send:hover{background:#1A7B7A}
-#ai-send:active{transform:scale(.93)}
-#ai-send svg{width:17px;height:17px}
-/* inline chart from AI */
-.ai-chart-box{width:100%;margin-top:8px;border-radius:8px;overflow:hidden;background:#fff;
-  border:1px solid #D4E5E5}
-</style>
-
-<!-- Floating button -->
-<button id="ai-fab" aria-label="Ask the data" title="Ask the data">
-  <svg class="ai-gem" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="gem1" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#4285F4"/>
-        <stop offset="33%" stop-color="#9B72CB"/>
-        <stop offset="66%" stop-color="#D96570"/>
-        <stop offset="100%" stop-color="#F4B400"/>
-      </linearGradient>
-    </defs>
-    <path d="M14 3C14 3 7 10.5 7 15.5C7 19.09 10.13 22 14 22C17.87 22 21 19.09 21 15.5C21 10.5 14 3 14 3Z" fill="url(#gem1)" opacity="0.9"/>
-    <path d="M14 8C14 8 10 13 10 16C10 18.21 11.79 20 14 20C16.21 20 18 18.21 18 16C18 13 14 8 14 8Z" fill="white" opacity="0.5"/>
-  </svg>
-  <span class="ai-fab-label">Ask the data</span>
-</button>
-
-<!-- Drawer -->
-<div id="ai-drawer" role="dialog" aria-label="AI data assistant">
-  <div id="ai-drawer-head">
-    <div class="ai-drawer-title">
-      <svg width="18" height="18" viewBox="0 0 28 28" fill="none">
-        <defs><linearGradient id="gem2" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#4285F4"/><stop offset="100%" stop-color="#D96570"/>
-        </linearGradient></defs>
-        <path d="M14 3C14 3 7 10.5 7 15.5C7 19.09 10.13 22 14 22C17.87 22 21 19.09 21 15.5C21 10.5 14 3 14 3Z" fill="url(#gem2)"/>
-      </svg>
-      Ask the data
-      <span style="font-weight:400;color:#7A9C9C;font-size:11px;margin-left:4px">powered by Gemini</span>
-    </div>
-    <button id="ai-close" aria-label="Close">&#x2715;</button>
-  </div>
-  <div id="ai-messages"></div>
-  <div id="ai-chips"></div>
-  <div id="ai-input-row">
-    <textarea id="ai-input" rows="1" placeholder="Ask anything about this data…" aria-label="Your question"></textarea>
-    <button id="ai-send" aria-label="Send">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-      </svg>
-    </button>
-  </div>
-</div>
-
-<script>
-(function(){
-  var fab    = document.getElementById('ai-fab');
-  var drawer = document.getElementById('ai-drawer');
-  var msgs   = document.getElementById('ai-messages');
-  var chips  = document.getElementById('ai-chips');
-  var input  = document.getElementById('ai-input');
-  var send   = document.getElementById('ai-send');
-  var close  = document.getElementById('ai-close');
-  var history = [];   /* [{role,text}] for multi-turn */
-
-  /* ---- open / close ---- */
-  function openDrawer(){
-    fab.classList.add('open');
-    drawer.classList.add('open');
-    if(!msgs.children.length) addGreeting();
-    input.focus();
-  }
-  function closeDrawer(){
-    drawer.classList.remove('open');
-    fab.classList.remove('open');
-  }
-  fab.addEventListener('click', openDrawer);
-  close.addEventListener('click', closeDrawer);
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeDrawer(); });
-
-  /* ---- greeting + suggested chips ---- */
-  function addGreeting(){
-    var sector = (APP && APP.sector && APP.sector.label) || 'this sector';
-    addMsg('ai', 'Hi! I can answer questions about the <b>'+esc(sector)+'</b> data currently on screen: occupations, employer sectors, regions, visa signals. What would you like to know?');
-    var suggestions = [
-      'What are the top 3 occupations?',
-      'Which state has the most demand?',
-      'Show a chart of top employer sectors',
-      'What is the visa signal rate?',
-      'Summarise this for a policy brief'
-    ];
-    chips.innerHTML = suggestions.map(function(s){
-      return '<button class="ai-chip">'+esc(s)+'</button>';
-    }).join('');
-    chips.querySelectorAll('.ai-chip').forEach(function(c){
-      c.addEventListener('click', function(){ ask(this.textContent); });
-    });
-  }
-
-  /* ---- message rendering ---- */
-  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  function addMsg(role, html){
-    var d=document.createElement('div');
-    d.className='ai-msg '+role;
-    d.innerHTML=html;
-    msgs.appendChild(d);
-    msgs.scrollTop=msgs.scrollHeight;
-    return d;
-  }
-  function addTyping(){
-    var d=document.createElement('div');
-    d.className='ai-typing'; d.id='ai-typing';
-    d.innerHTML='<span></span><span></span><span></span>';
-    msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
-    return d;
-  }
-
-  /* ---- build context from live dashboard state ---- */
-  function buildContext(){
-    if(!window.DATA || !window.APP) return {};
-    var rows  = window.getRows ? getRows() : DATA.rows;
-    var total = rows.length;
-
-    /* top occupations */
-    var occC={};
-    rows.forEach(function(r){ if(r[4]>=0){ var n=DATA.lookup.isco4[r[4]]; occC[n]=(occC[n]||0)+1; } });
-    var topOcc=Object.entries(occC).sort(function(a,b){return b[1]-a[1];}).slice(0,8)
-      .map(function(e){ return {name:e[0], count:e[1], pct:+(e[1]/total*100).toFixed(1)}; });
-
-    /* top sectors */
-    var secC={};
-    rows.forEach(function(r){ if(r[1]>=0){ var n=DATA.lookup.isic[r[1]]; secC[n]=(secC[n]||0)+1; } });
-    var topSec=Object.entries(secC).sort(function(a,b){return b[1]-a[1];}).slice(0,8)
-      .map(function(e){ return {name:e[0], count:e[1], pct:+(e[1]/total*100).toFixed(1)}; });
-
-    /* top states */
-    var stC={};
-    rows.forEach(function(r){ if(r[0]>=0){ var n=DATA.lookup.states[r[0]]; stC[n]=(stC[n]||0)+1; } });
-    var topSt=Object.entries(stC).sort(function(a,b){return b[1]-a[1];}).slice(0,6)
-      .map(function(e){ return {name:e[0], count:e[1], pct:+(e[1]/total*100).toFixed(1)}; });
-
-    /* visa signal (from cached REQX if available) */
-    var visaSig = DATA._reqx ? (function(){
-      var total_v=0, withSig=0;
-      Object.keys(DATA._reqx.agg||{}).forEach(function(o){
-        var a=DATA._reqx.agg[o]; total_v+=a.total||0; withSig+=a.anyVisa||0;
-      });
-      return total_v ? +(withSig/total_v*100).toFixed(1) : null;
-    })() : null;
-
-    return {
-      sector:   APP.sector ? APP.sector.label : '',
-      dateRange: DATA.meta ? DATA.meta.dateRange : '',
-      filters: {
-        state: APP.filterState||'ALL',
-        isic:  APP.filterIsic||'ALL'
-      },
-      totalPostings: total,
-      topOccupations: topOcc,
-      topEmployerSectors: topSec,
-      topStates: topSt,
-      visaSignalPct: visaSig,
-      activeTab: APP.activeTab || ''
-    };
-  }
-
-  /* ---- parse chart spec from AI response ---- */
-  function parseChart(text){
-    var m = text.match(/```chart\s*([\s\S]*?)```/);
-    if(!m) return null;
-    try { return JSON.parse(m[1].trim()); } catch(e){ return null; }
-  }
-  function renderChart(spec, container){
-    if(typeof Plotly === 'undefined') return;
-    var el = document.createElement('div');
-    el.className = 'ai-chart-box';
-    el.style.height = '200px';
-    container.appendChild(el);
-    var pal = { teal:'#0F5B5A', gold:'#C98A0B', multi:['#0F5B5A','#C98A0B','#2D9B9A','#7A5C9C','#C4626A','#5B7C8D'] };
-    var color = typeof pal[spec.color]==='string' ? pal[spec.color] : (pal.multi);
-    var trace;
-    if(spec.type === 'pie'){
-      trace = { type:'pie', labels:spec.labels, values:spec.values,
-        marker:{ colors: pal.multi }, hole:0.35 };
-    } else if(spec.type === 'line'){
-      trace = { type:'scatter', mode:'lines+markers', x:spec.labels, y:spec.values,
-        line:{ color:pal.teal, width:2 }, marker:{ color:pal.teal, size:5 } };
-    } else if(spec.type === 'horizontal_bar'){
-      trace = { type:'bar', orientation:'h', y:spec.labels, x:spec.values,
-        marker:{ color: Array.isArray(color)?color[0]:color } };
-    } else {
-      trace = { type:'bar', x:spec.labels, y:spec.values,
-        marker:{ color: Array.isArray(color)?color:color } };
-    }
-    Plotly.newPlot(el, [trace], {
-      paper_bgcolor:'transparent', plot_bgcolor:'transparent',
-      margin:{l:8,r:8,t:spec.title?32:10,b:8},
-      title: spec.title ? { text:spec.title, font:{size:11,family:'Outfit',color:'#0F2E2E'} } : undefined,
-      font:{ family:'Outfit', size:10 },
-      showlegend: spec.type==='pie',
-      xaxis:{ automargin:true, tickfont:{size:9} },
-      yaxis:{ automargin:true, tickfont:{size:9} }
-    }, { displayModeBar:false, responsive:true });
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  /* ---- stream a question ---- */
-  function ask(question){
-    if(!question.trim()) return;
-    chips.innerHTML = '';
-    addMsg('user', esc(question));
-    history.push({ role:'user', text:question });
-    input.value = '';
-    input.style.height = '';
-    var typing = addTyping();
-    send.disabled = true;
-
-    fetch('/api/ask', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ question:question, context:buildContext(), history:history.slice(-8) })
-    }).then(function(res){
-      if(!res.ok){
-        /* show the real reason (missing key, bad model, quota) instead of a generic line */
-        res.text().then(function(t){
-          var why = String(t||'').replace(/\s+/g,' ').slice(0,240);
-          typing.remove();
-          var quota = /quota/i.test(why);
-          var busy = res.status===503 || res.status===429 || /high demand|overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(why);
-          addMsg('ai', quota ? 'The AI assistant has reached its usage limit for now. Please try again later, or contact the GATI team if this keeps happening.' : busy
-            ? 'The AI service is busy right now. Please try again in a minute.'
-            : 'Sorry, the AI request failed (error '+res.status+')'+(why?': '+esc(why):'.'));
-          console.error('[ask] /api/ask', res.status, t);
-          history.pop();   /* drop the unanswered question so the next request stays clean */
-          send.disabled=false;
-        });
-        return;
-      }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '', fullText = '', failed = false;
-      var bubble = null;
-      /* keep the typing dots until the first words (or an error) arrive */
-      function stopTyping(){ if(typing && typing.parentNode) typing.remove(); }
-
-      function pump(){
-        reader.read().then(function(d){
-          if(d.done){
-            send.disabled = false;
-            stopTyping();
-            if(failed || !fullText){ history.pop(); if(!failed && !bubble) addMsg('ai','Sorry, no answer came back. Please try again.'); return; }
-            history.push({ role:'model', text:fullText });
-            /* check for chart spec */
-            var spec = parseChart(fullText);
-            if(spec && bubble){
-              /* strip the code block from bubble, render chart below */
-              bubble.innerHTML = esc(fullText.replace(/```chart[\s\S]*?```/,'').trim()) || '&nbsp;';
-              renderChart(spec, bubble);
-            }
-            return;
-          }
-          buf += decoder.decode(d.value, {stream:true});
-          var lines = buf.split('\n');
-          buf = lines.pop();
-          lines.forEach(function(line){
-            if(!line.startsWith('data: ')) return;
-            var data = line.slice(6).trim();
-            if(data==='[DONE]') return;
-            try{
-              var parsed = JSON.parse(data);
-              if(parsed.error){
-                /* the server streams errors too, since the response starts before Gemini answers */
-                var why = String(parsed.error).replace(/\s+/g,' ').slice(0,240);
-                var busy = parsed.status===503 || parsed.status===429 || /high demand|overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED|did not respond/i.test(why);
-                console.error('[ask] stream error', parsed.status, parsed.error);
-                failed = true;
-                stopTyping();
-                var quota = parsed.quota || /quota/i.test(why);
-                addMsg('ai', quota ? 'The AI assistant has reached its usage limit for now. Please try again later, or contact the GATI team if this keeps happening.' : busy
-                  ? 'The AI service is busy right now. Please try again in a minute.'
-                  : 'Sorry, the AI request failed (error '+(parsed.status||'')+'): '+esc(why));
-                return;
-              }
-              if(parsed.text){
-                fullText += parsed.text;
-                if(!bubble){ stopTyping(); bubble = addMsg('ai',''); }
-                /* render markdown-lite: **bold**, bullet points */
-                bubble.innerHTML = mdLite(fullText);
-                msgs.scrollTop = msgs.scrollHeight;
-              }
-            }catch(e){}
-          });
-          pump();
-        }).catch(function(){
-          send.disabled=false; stopTyping();
-          if(!fullText){ history.pop(); addMsg('ai','The connection dropped before an answer arrived. Please try again.'); }
-        });
-      }
-      pump();
-    }).catch(function(){
-      typing.remove();
-      addMsg('ai','Network error. Check your connection and try again.');
-      send.disabled = false;
-    });
-  }
-
-  /* ---- minimal markdown renderer ---- */
-  function mdLite(t){
-    return t
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
-      .replace(/\*(.+?)\*/g,'<i>$1</i>')
-      .replace(/`(.+?)`/g,'<code style="background:#E4EEEE;padding:1px 4px;border-radius:3px;font-size:11px">$1</code>')
-      .replace(/```chart[\s\S]*?```/g,'<span style="color:#7A9C9C;font-size:11px">[chart loading…]</span>')
-      .replace(/^[-•]\s+(.+)$/gm,'<div style="display:flex;gap:5px;margin:1px 0"><span style="color:#C98A0B;flex-shrink:0">•</span><span>$1</span></div>')
-      .replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
-  }
-
-  /* ---- input handlers ---- */
-  send.addEventListener('click', function(){ ask(input.value.trim()); });
-  input.addEventListener('keydown', function(e){
-    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); ask(input.value.trim()); }
-  });
-  input.addEventListener('input', function(){
-    this.style.height=''; this.style.height=Math.min(this.scrollHeight,96)+'px';
-  });
-
-  /* ---- expose open trigger so other parts can launch it ---- */
-  window.openAiPanel = openDrawer;
-})();
-</script>
 
 </body>
 </html>
