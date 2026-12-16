@@ -288,3 +288,48 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .ba-na{background:#EEF2F2;color:#5A7076}
 .ba-few td{color:#8FA5A5}
 .ba-flag{font-size:10px;font-weight:600;color:#8F6207;background:#FFF6E0;border-radius:8px;padding:0 6px;margin-left:4px}
+
+/* Skills tab (skills.js) */
+.sk-ctrls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;margin:14px 0 4px;padding:12px 14px;background:#fff;border:1px solid #D4E5E5;border-radius:10px}
+.sk-ctrl label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7A9C9C;margin-bottom:4px}
+.sk-ctrl select{font:500 13px Outfit,sans-serif;color:#12302E;padding:6px 10px;border:1px solid #CFDCDB;border-radius:7px;background:#fff;min-width:260px;max-width:420px}
+.sk-seg{display:inline-flex;border:1px solid #CFDCDB;border-radius:7px;overflow:hidden;background:#fff}
+.sk-seg button{font:500 12.5px Outfit,sans-serif;color:#40605C;border:0;background:none;padding:6px 11px;cursor:pointer;border-right:1px solid #E4ECEB}
+.sk-seg button:last-child{border-right:0}
+.sk-seg button.on{background:#0F5B5A;color:#fff}
+.sk-scope{margin-left:auto;font-size:12.5px;color:#40605C;text-align:right}
+.sk-warn{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:#8F6207;background:#FFF6E0;border-radius:9px;padding:1px 8px}
+.sk-err{color:#9A2E22}
+.sk-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 2px}
+.sk-kpi{position:relative;background:#fff;border:1px solid #D4E5E5;border-radius:10px;padding:11px 14px 10px 16px;display:flex;flex-direction:column;gap:1px}
+.sk-kpi:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.sk-kpi b{font-size:24px;font-weight:600;color:#12302E;line-height:1.15}
+.sk-kpi span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7A9C9C}
+.sk-kpi small{font-size:11.5px;color:#40605C}
+.sk-card{margin-top:14px}
+.sk-grid{margin-top:0;gap:14px}
+.sk-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 4px 6px}
+.sk-chips button{display:inline-flex;align-items:center;gap:6px;font:500 12px Outfit,sans-serif;color:#40605C;padding:4px 10px;border:1px solid #D4E5E5;border-radius:14px;background:#fff;cursor:pointer}
+.sk-chips button i{display:block;width:9px;height:9px;border-radius:2px}
+.sk-chips button.on{border-color:#0F5B5A;background:#E3EFED;color:#0F5B5A}
+.sk-empty{padding:26px 10px;text-align:center;color:#7A9C9C;font-size:12.5px}
+.sk-tbl td{vertical-align:middle}
+.sk-tbl small{color:#7A9C9C}
+.sk-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
+.sk-plus{color:#9AB3B2;margin:0 4px}
+.sk-lift{display:inline-block;min-width:54px;padding:1px 6px;border-radius:4px;font-weight:600;font-size:12px;color:#0F5B5A;background:linear-gradient(90deg,#D6EAE8 var(--w),transparent var(--w))}
+.sk-cond{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 20px;padding:10px 4px 4px}
+.sk-cblock h4{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:12.5px;font-weight:600;color:#12302E}
+.sk-cblock h4 i{display:block;width:10px;height:10px;border-radius:2px}
+.sk-crow{display:grid;grid-template-columns:minmax(0,1fr) 70px 34px;align-items:center;gap:8px;font-size:12px;color:#40605C;padding:3px 0}
+.sk-crow span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-cbar{display:block;height:8px;background:#EEF3F2;border-radius:4px;overflow:hidden}
+.sk-cbar i{display:block;height:100%;border-radius:4px}
+.sk-crow b{text-align:right;font-weight:600;color:#12302E;font-variant-numeric:tabular-nums}
+.sk-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#40605C;padding:10px 4px 4px}
+.sk-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.sk-split{display:flex;width:160px;height:9px;border-radius:4px;overflow:hidden;background:#EEF3F2;margin-bottom:3px}
+.sk-split i{display:block;height:100%}
+.sk-facts tr.sk-sel td{background:#FFF8E8}
+@media (max-width:1100px){ .sk-cond{grid-template-columns:repeat(2,1fr)} .sk-kpis{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:700px){ .sk-cond{grid-template-columns:1fr} .sk-scope{margin-left:0;text-align:left} }

@@ -420,6 +420,12 @@ function buildDATA(rawRows, diag, sector) {
       isicCode: pick(row, ["Employer_ISIC_4", "ISIC_4", "ISIC_Code"]) || "",
       /* BA extras for the Validation and Visa & Language tabs */
       kldb5:    pick(row, ["KldB_5"]) || "",
+      /* Skills tab: join key to the full-text sample, and the job facts every posting has */
+      pkey:     pick(row, ["Posting_Key"]) || "",
+      empType:  pick(row, ["Employment_type", "Employment_Type"]) || "",
+      salMin:   parseFloat(pick(row, ["Salary_Min_Monthly_EUR"])) || null,
+      salMax:   parseFloat(pick(row, ["Salary_Max_Monthly_EUR"])) || null,
+      daysOpen: parseFloat(pick(row, ["Days_Open"])),
       isic2:    pick(row, ["Employer_ISIC_2"]) || "",
       visaFlag: pick(row, ["Visa_Sponsorship_Flag"]) || "",
       relocFlag:pick(row, ["Relocation_Support_Flag"]) || "",
@@ -512,7 +518,8 @@ function buildDATA(rawRows, diag, sector) {
   var rows = [];
   var raw = { title: [], date: [], empKey: [], empCat: [], workType: [],
               visaTags: [], jobTags: [],
-              kldb5: [], isic2: [], visaFlag: [], relocFlag: [], cefr: [] };
+              kldb5: [], isic2: [], visaFlag: [], relocFlag: [], cefr: [],
+              pkey: [], empType: [], salMin: [], salMax: [], daysOpen: [] };
   var seen = {};
   var byState = {}, byRole = {}, byIsco3 = {}, byIsco4 = {};
 
@@ -540,6 +547,8 @@ function buildDATA(rawRows, diag, sector) {
     raw.visaTags.push(r.visaTags); raw.jobTags.push(r.jobTags);
     raw.kldb5.push(r.kldb5);       raw.isic2.push(r.isic2);
     raw.visaFlag.push(r.visaFlag); raw.relocFlag.push(r.relocFlag); raw.cefr.push(r.cefr);
+    raw.pkey.push(r.pkey); raw.empType.push(r.empType);
+    raw.salMin.push(r.salMin); raw.salMax.push(r.salMax); raw.daysOpen.push(isNaN(r.daysOpen) ? null : r.daysOpen);
 
     if (r.state) {
       var g = byState[r.state] || (byState[r.state] = { count: 0, roles: {}, emps: {} });
