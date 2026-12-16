@@ -243,6 +243,8 @@ function renderDataNote(){
         (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
       '<li><b>Chart notes.</b> Click the <button type="button" class="info-btn info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> next to a chart title to read how the chart is built. Clicking this one opens every note on the current tab.</li>' +
+      '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark (Visa &amp; Language) show signals that GATI\u2019s BA pipeline read from the full text of a sample of postings. Their accuracy is being measured against a hand-labelled sample.</li>' +
+      '<li><b>Needs repeat collection.</b> This is one collection, made on '+esc(fullDate(m.collectedOn))+'. Four views need the data collected again on a schedule: a fixed 90-day window, monthly republication, growth in sectors and occupations between rounds (fast-moving demand), and how long postings stay open or are reposted. They will be added once at least two more rounds have been collected.</li>' +
       (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
         'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
@@ -504,6 +506,10 @@ function showTab(id, btn){
     if (panel.getAttribute('data-needs-visa')==='1'){
       panel.removeAttribute('data-needs-visa');
       setTimeout(function(){ populateVisaExtract(panel); }, 30);
+    }
+    if (panel.getAttribute('data-needs-ba')==='1' && typeof populateBaExtras==='function'){
+      panel.removeAttribute('data-needs-ba');
+      setTimeout(function(){ populateBaExtras(panel); }, 30);
     }
   }
 }
@@ -1855,6 +1861,7 @@ function buildStaticTabs(){
         populateAboutSectors(sec);
         if (sec.querySelector('#quals-extract')) sec.setAttribute('data-needs-quals','1');
         if (sec.querySelector('#visa-extract'))  sec.setAttribute('data-needs-visa','1');
+        if (sec.querySelector('[data-ba-build]')) sec.setAttribute('data-needs-ba','1');
       })
       .catch(function(){ sec.innerHTML='<div class="alert-box">Could not load <code>'+esc(t.file)+'</code>. If testing locally, serve over http.</div>'; });
   });

@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261204-5" />
-  <link rel="stylesheet" href="assets/css/landing.css?v=20261204-5" />
-  <link rel="stylesheet" href="assets/css/footer.css?v=20261204-5" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261215-4" />
+  <link rel="stylesheet" href="assets/css/landing.css?v=20261215-4" />
+  <link rel="stylesheet" href="assets/css/footer.css?v=20261215-4" />
 </head>
 <body>
   <header class="site-head">
@@ -44,6 +44,17 @@
           <span class="chip chip--gold">Research · Design · Catalyse</span>
         </div>
       </div>
+    </section>
+
+    <!-- All four sectors together (overview.js, data/germany/overview.json) -->
+    <section class="wrap overview" id="overview">
+      <div class="sectors__head">
+        <h2>All four sectors together</h2>
+        <p class="muted">The overall picture from the four BA collections. They were made with sector-specific
+          searches, so this is the combined demand in healthcare, hospitality, construction and logistics, not the
+          whole German job market. Counts follow the same rules as each dashboard.</p>
+      </div>
+      <div id="overview-body"><p class="muted">Loading&hellip;</p></div>
     </section>
 
     <!-- Sector cards -->
@@ -100,8 +111,9 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="assets/js/sectors.js?v=20261204-5"></script>
-  <script src="assets/js/landing.js?v=20261204-5"></script>
+  <script src="assets/js/sectors.js?v=20261215-4"></script>
+  <script src="assets/js/landing.js?v=20261215-4"></script>
+  <script src="assets/js/overview.js?v=20261215-4"></script>
 
 <!-- Back-to-top button -->
 <style>

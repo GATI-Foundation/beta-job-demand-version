@@ -38,3 +38,48 @@
     </div>
   </div>
 </div>
+
+<!-- Official BA statistics. Built by assets/js/ba-extras.js from the counted
+     postings of the open sector and data/official/ba-official-2025.json. -->
+<div class="card card-g" style="margin-top:14px">
+  <div class="card-head">How Closely This Dashboard Matches Official BA Statistics</div>
+  <div class="card-sub">
+    <b>Match score.</b> 100 minus the index of dissimilarity: half the sum of the differences between this
+    dashboard's shares and the official shares, over the same categories. 100 means the same mix and 0 means
+    no overlap. The rank correlation (Spearman) shows whether the categories come in the same order.<br>
+    <b>Reading.</b> Proposed bands, to be agreed with the product team: 80 or more is close, 60 to 79 is partial,
+    below 60 is weak.<br>
+    <b>What each comparison shows.</b> Agreement with registered vacancies shows the postings are consistent with
+    another open channel. Agreement with approvals for non-EU workers is the stronger test of whether the
+    dashboard reflects international hiring. Approvals by state and by industry cover all occupations, not only
+    this sector.<br>
+    <b>Scope.</b> All counted postings in the sector. The filters at the top of the page do not apply here.
+  </div>
+  <div class="card-body" id="ba-val-score" data-ba-build="score"><div class="gloss-desc">Loading&hellip;</div></div>
+</div>
+
+<div class="card card-t" style="margin-top:14px">
+  <div class="card-head">BA Shortage Occupations by State (Engpassanalyse 2025)</div>
+  <div class="card-sub">
+    <b>Source.</b> Statistik der Bundesagentur f&uuml;r Arbeit, Fachkr&auml;fteengpassanalyse 2025, results by state
+    (published May 2026). BA scores each occupation group (KldB 2010, 3 digits) by state and skill level. A score of
+    2.0 or more marks a shortage occupation, and 1.5 to 1.9 marks one under watch.<br>
+    <b>How postings are matched.</b> Each posting's BA occupation code gives its occupation group and skill level,
+    and its state gives the BA state group. BA reports some states together, as shown. Helper-level postings and
+    groups BA did not score are counted as not rated. In the state results BA reports nursing (813) and elder
+    care (821) together as care occupations.
+  </div>
+  <div class="card-body" id="ba-val-shortage" data-ba-build="shortage"><div class="gloss-desc">Loading&hellip;</div></div>
+</div>
+
+<div class="card card-b" style="margin-top:14px">
+  <div class="card-head">BA Approvals for Non-EU Workers, 2025</div>
+  <div class="card-sub">
+    <b>Source.</b> Statistik der Bundesagentur f&uuml;r Arbeit, approvals (Zustimmungen) for employment of
+    third-country nationals, 2025 (published February 2026).<br>
+    <b>Read with care.</b> The figures count approval cases, not people, and an approval does not mean the person
+    started work. BA publishes approvals by state for all occupations together, and by occupation group for Germany
+    as a whole, so the two tables are separate.
+  </div>
+  <div class="card-body" id="ba-val-approvals" data-ba-build="approvals"><div class="gloss-desc">Loading&hellip;</div></div>
+</div>

@@ -16,7 +16,8 @@
        lookup:  { states[], isic[], isco4[], empTypes[], weekLabels[] },
        rows:    [[state, isic, isco2, isco3, isco4, emp, genuine, week], ...],
        raw:     { title[], date[], empKey[], empCat[], workType[],
-                  visaTags[][], jobTags[][] },                         // by row idx
+                  visaTags[][], jobTags[][],                           // by row idx
+                  kldb5[], isic2[], visaFlag[], relocFlag[], cefr[] }, // BA extras
        meta:    { total, dateRange, weeks, scraped, clinical, cols[] },
        roleGroups:   [ {code, name, color}, ... ],   // top ISCO-3, drives sub-tabs
        roleTable:    [ {isco3, name, count, ptPct, topEmp, topState}, ... ],
@@ -417,6 +418,12 @@ function buildDATA(rawRows, diag, sector) {
       visaTags: splitTags(pick(row, ["Visa_Tags"])),
       jobTags:  splitTags(pick(row, ["Job_Tags"])),
       isicCode: pick(row, ["Employer_ISIC_4", "ISIC_4", "ISIC_Code"]) || "",
+      /* BA extras for the Validation and Visa & Language tabs */
+      kldb5:    pick(row, ["KldB_5"]) || "",
+      isic2:    pick(row, ["Employer_ISIC_2"]) || "",
+      visaFlag: pick(row, ["Visa_Sponsorship_Flag"]) || "",
+      relocFlag:pick(row, ["Relocation_Support_Flag"]) || "",
+      cefr:     pick(row, ["German_CEFR_Level"]) || "",
       catClear: GATI_RULES.catClear(pick(row, ["Employer_Category"]),
                    pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"])) ? 1 : 0
     });
@@ -504,7 +511,8 @@ function buildDATA(rawRows, diag, sector) {
   /* 4. Encode rows + raw arrays + aggregates in one pass. */
   var rows = [];
   var raw = { title: [], date: [], empKey: [], empCat: [], workType: [],
-              visaTags: [], jobTags: [] };
+              visaTags: [], jobTags: [],
+              kldb5: [], isic2: [], visaFlag: [], relocFlag: [], cefr: [] };
   var seen = {};
   var byState = {}, byRole = {}, byIsco3 = {}, byIsco4 = {};
 
@@ -530,6 +538,8 @@ function buildDATA(rawRows, diag, sector) {
     raw.title.push(r.title);       raw.date.push(r.dateStr);   raw.empKey.push(r.empKey);
     raw.empCat.push(r.empCat);     raw.workType.push(r.workType);
     raw.visaTags.push(r.visaTags); raw.jobTags.push(r.jobTags);
+    raw.kldb5.push(r.kldb5);       raw.isic2.push(r.isic2);
+    raw.visaFlag.push(r.visaFlag); raw.relocFlag.push(r.relocFlag); raw.cefr.push(r.cefr);
 
     if (r.state) {
       var g = byState[r.state] || (byState[r.state] = { count: 0, roles: {}, emps: {} });
