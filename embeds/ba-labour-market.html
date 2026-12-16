@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BA labour market by occupation | GATI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<!--
+  Interactive view of BA statistics for the sector's occupation groups:
+  registered vacancies, unemployed, unemployed per vacancy, by state and skill
+  level, latest month plus a 12-month trend. Data: data/official/ba-labour-market.json
+  (scripts/build-ba-monthly.py). Embedded in the Validation tab (section 6) and
+  usable on its own: embeds/ba-labour-market.html?sector=healthcare
+-->
+<style>
+:root{
+  --teal:#0F5B5A; --teal-2:#1A7B7A; --teal-soft:#E3EFED; --ink:#12302E; --ink-2:#40605C; --muted:#7A928E;
+  --line:#E2EBEA; --bg:#F6FAF9; --gold:#C98A0B; --ba:#C8102E; --ba-soft:#FCEBEE;
+  --vac:#0F5B5A; --unemp:#C98A0B; --post:#7FA9A8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 Outfit,system-ui,sans-serif}
+.wrap{padding:0 0 10px}
+/* brand bar */
+.brand{display:flex;align-items:center;gap:14px;padding:12px 18px;background:linear-gradient(90deg,#0B4746,#0F5B5A 60%,#14706E);color:#fff}
+.brand img{height:30px;display:block}
+.brand .sep{width:1px;height:30px;background:rgba(255,255,255,.28)}
+.brand h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.1px}
+.brand .sub{font-size:12px;opacity:.82;margin-top:1px}
+.brand .src{margin-left:auto;display:flex;align-items:center;gap:8px;background:#fff;border-radius:6px;padding:5px 10px 5px 8px;color:var(--ink)}
+.brand .src i{display:block;width:4px;height:26px;border-radius:2px;background:var(--ba)}
+.brand .src span{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.1}
+.brand .src b{display:block;font-size:12.5px;font-weight:600;color:var(--ba);line-height:1.2}
+/* controls */
+.ctrls{display:flex;flex-wrap:wrap;align-items:end;gap:12px 16px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+.ctrl label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+select{font:500 13px Outfit,sans-serif;color:var(--ink);padding:6px 28px 6px 10px;border:1px solid #CFDCDB;border-radius:7px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2340605C'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;min-width:150px}
+.seg{display:inline-flex;border:1px solid #CFDCDB;border-radius:7px;overflow:hidden;background:#fff}
+.seg button{font:500 12.5px Outfit,sans-serif;color:var(--ink-2);border:0;background:none;padding:6px 11px;cursor:pointer;border-right:1px solid #E4ECEB}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--teal);color:#fff}
+.month{margin-left:auto;text-align:right;font-size:12px;color:var(--ink-2)}
+.month b{display:block;font-size:15px;color:var(--ink)}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px 18px 4px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:#fff;position:relative}
+.kpi:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--c,var(--teal))}
+.kpi .l{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-size:26px;font-weight:600;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--ink-2);margin-top:1px}
+.up{color:#B3261E}.down{color:#1D6B4A}.flat{color:var(--muted)}
+.kpi .d .good{color:#1D6B4A}.kpi .d .bad{color:#B3261E}
+/* panels */
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;padding:12px 18px 0}
+.panel{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px 4px;min-width:0}
+.panel h2{margin:0 0 2px;font-size:13.5px;font-weight:600}
+.panel .h2s{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.full{padding:12px 18px 0}
+.note{padding:10px 18px 0;font-size:11.5px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.foot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:10px 18px 0;margin-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.foot a{color:var(--teal-2);font-weight:600;text-decoration:none}
+.foot a:hover{text-decoration:underline}
+.chip{display:inline-block;font-size:10.5px;font-weight:600;border-radius:9px;padding:1px 7px;background:var(--teal-soft);color:var(--teal);vertical-align:1px}
+.err{padding:30px 18px;color:#9A2E22}
+@media (max-width:860px){ .kpis{grid-template-columns:1fr 1fr} .grid{grid-template-columns:1fr} .brand .src{display:none} .month{margin-left:0;text-align:left} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="brand">
+    <img src="../assets/img/gati-logo-white.svg" alt="GATI Foundation">
+    <div class="sep"></div>
+    <div>
+      <h1>Registered vacancies and unemployment by occupation</h1>
+      <div class="sub" id="sub">Loading&hellip;</div>
+    </div>
+    <div class="src"><i></i><div><span>Data</span><b>Statistik der Bundesagentur f&uuml;r Arbeit</b></div></div>
+  </div>
+
+  <div class="ctrls">
+    <div class="ctrl"><label for="sel-sector">Sector</label><select id="sel-sector"></select></div>
+    <div class="ctrl"><label for="sel-state">Region</label><select id="sel-state"></select></div>
+    <div class="ctrl"><label>Skill level</label>
+      <div class="seg" id="seg-level">
+        <button data-l="all" class="on">All</button><button data-l="H">Helper</button><button data-l="F">Skilled</button><button data-l="S">Specialist</button><button data-l="E">Expert</button>
+      </div>
+    </div>
+    <div class="month"><span>Report month</span><b id="month">-</b></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--vac)"><div class="l">Registered vacancies</div><div class="v" id="k-v">-</div><div class="d" id="k-v-d"></div></div>
+    <div class="kpi" style="--c:var(--unemp)"><div class="l">Unemployed</div><div class="v" id="k-u">-</div><div class="d" id="k-u-d"></div></div>
+    <div class="kpi" style="--c:#5B7C8D"><div class="l">Unemployed per vacancy</div><div class="v" id="k-r">-</div><div class="d" id="k-r-d"></div></div>
+    <div class="kpi" style="--c:var(--teal-2)"><div class="l">Vacancies registered, past 12 months</div><div class="v" id="k-i">-</div><div class="d" id="k-i-d"></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>By occupation group</h2>
+      <div class="h2s" id="occ-sub">Registered vacancies and unemployed people per occupation group (KldB 2010)</div>
+      <div id="ch-occ"></div>
+    </div>
+    <div class="panel">
+      <h2>Last 12 months</h2>
+      <div class="h2s" id="trend-sub">Registered vacancies and unemployed, all skill levels</div>
+      <div id="ch-trend"></div>
+    </div>
+  </div>
+
+  <div class="full">
+    <div class="panel">
+      <h2>Unemployed per vacancy by state</h2>
+      <div class="h2s">Fewer unemployed people per registered vacancy means a tighter market for these occupations. Click a state to select it.</div>
+      <div id="ch-state"></div>
+    </div>
+  </div>
+
+  <div class="note" id="note">
+    <b>Read with care.</b> Registered vacancies are jobs that employers report to the Bundesagentur f&uuml;r Arbeit,
+    a subset of all openings. Unemployed people are counted by the occupation they are looking for. The occupation
+    groups are the ones that hold at least 1% of this sector's postings in the GATI dashboard. GATI analysis of BA
+    statistics, not an official BA product.
+  </div>
+  <div class="foot">
+    <span id="foot-src">Source: Statistik der Bundesagentur f&uuml;r Arbeit, Arbeitsmarkt nach Berufen (KldB 2010), monthly figures. GATI Foundation analysis.</span>
+    <span><a id="foot-link" href="https://statistik.arbeitsagentur.de/SiteGlobals/Forms/Suche/Einzelheftsuche_Formular.html?topic_f=berufe-heft-kldb2010" target="_blank" rel="noopener">BA source tables</a></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var EN = {
+    '814':'Human and dental medicine','813':'Nursing, emergency services, midwifery','821':'Elderly care',
+    '817':'Non-medical therapy','811':'Medical and practice assistants','812':'Medical laboratory',
+    '825':'Medical and rehabilitation technology','818':'Pharmacy','293':'Food preparation (cooks)',
+    '633':'Restaurant service','632':'Hotel occupations','262':'Energy technology (electricians)',
+    '244':'Metal construction and welding','251':'Mechanical and plant engineering','252':'Vehicle and aircraft engineering',
+    '342':'Plumbing, heating, air conditioning','321':'Building construction','332':'Painting and plastering',
+    '333':'Interior finishing, carpentry, glazing','343':'Utilities and waste disposal','322':'Civil engineering',
+    '331':'Floor laying','513':'Warehousing, post, cargo handling','525':'Construction and transport machine operators',
+    '521':'Road vehicle drivers','516':'Transport and logistics clerks'
+  };
+  var LV = { all:'all skill levels', H:'helper level', F:'skilled level', S:'specialist level', E:'expert level' };
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var q = new URLSearchParams(location.search);
+  var S = { sector: q.get('sector') || 'healthcare', state: q.get('state') || 'Germany', level: 'all' };
+  var D;
+  var fmt = function(n){ return n == null ? '-' : Math.round(n).toLocaleString('en-US'); };
+  var font = { family: 'Outfit, sans-serif', size: 12, color: '#40605C' };
+  var cfg = { displayModeBar: false, responsive: true };
+  function mlabel(ym){ var p = ym.split('-'); return MON[+p[1]-1] + ' ' + p[0]; }
+  function mshort(ym){ var p = ym.split('-'); return MS[+p[1]-1] + ' ' + p[0].slice(2); }
+
+  fetch('../data/official/ba-labour-market.json?v=20261216-3').then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function(d){ D = d; init(); })
+  .catch(function(e){ document.getElementById('app').innerHTML = '<div class="err">Could not load the BA figures (' + e.message + ').</div>'; post(); });
+
+  function init(){
+    if (!D.sectors[S.sector]) S.sector = Object.keys(D.sectors)[0];
+    if (D.states.indexOf(S.state) < 0) S.state = 'Germany';
+    var ss = document.getElementById('sel-sector');
+    ss.innerHTML = Object.keys(D.sectors).map(function(k){ return '<option value="' + k + '">' + D.sectors[k].label + '</option>'; }).join('');
+    ss.value = S.sector;
+    var st = document.getElementById('sel-state');
+    st.innerHTML = D.states.map(function(s){ return '<option>' + s + '</option>'; }).join('');
+    st.value = S.state;
+    ss.onchange = function(){ S.sector = ss.value; render(); };
+    st.onchange = function(){ S.state = st.value; render(); };
+    document.querySelectorAll('#seg-level button').forEach(function(b){
+      b.onclick = function(){
+        document.querySelectorAll('#seg-level button').forEach(function(x){ x.classList.toggle('on', x === b); });
+        S.level = b.getAttribute('data-l'); render();
+      };
+    });
+    document.getElementById('month').textContent = mlabel(D.source.reportMonth);
+    if (q.get('embed') === '1') document.querySelector('.ctrls #sel-sector').parentNode.style.display = 'none';
+    render();
+    var lastW = window.innerWidth;
+    window.addEventListener('resize', function(){
+      if (window.innerWidth === lastW) return;      /* only width changes reflow the charts */
+      lastW = window.innerWidth; clearTimeout(window._rt); window._rt = setTimeout(post, 150);
+    });
+  }
+
+  /* sum the selected groups for one region and level: [u,uPy,js,jsPy,v,vPy,in,inPy] */
+  function totals(state, level){
+    var t = [0,0,0,0,0,0,0,0], seen = [0,0,0,0,0,0,0,0];
+    D.sectors[S.sector].groups.forEach(function(c){
+      var rec = ((D.latest[state] || {})[c] || {})[level];
+      if (!rec) return;
+      rec.forEach(function(x, i){ if (x != null){ t[i] += x; seen[i] = 1; } });
+    });
+    return t.map(function(x, i){ return seen[i] ? x : null; });
+  }
+  function change(now, then, invertGood){
+    if (now == null || then == null || !then) return '<span class="flat">no comparison</span>';
+    var p = (now - then) / then * 100, cls = Math.abs(p) < 0.5 ? 'flat' : ((p > 0) !== !!invertGood ? 'good' : 'bad');
+    return '<span class="' + cls + '">' + (p > 0 ? '+' : '') + p.toFixed(1) + '%</span> on ' + MS[+D.source.reportMonth.split('-')[1]-1] + ' ' + (+D.source.reportMonth.split('-')[0]-1);
+  }
+  function ratio(u, v){ return (u != null && v) ? u / v : null; }
+
+  function render(){
+    var sec = D.sectors[S.sector];
+    document.getElementById('sub').textContent = sec.label + ' · ' + S.state + ' · ' + LV[S.level] + ' · ' + mlabel(D.source.reportMonth);
+    var t = totals(S.state, S.level);
+    document.getElementById('k-v').textContent = fmt(t[4]);
+    document.getElementById('k-v-d').innerHTML = change(t[4], t[5], false);
+    document.getElementById('k-u').textContent = fmt(t[0]);
+    document.getElementById('k-u-d').innerHTML = change(t[0], t[1], true);
+    var r = ratio(t[0], t[4]), rPy = ratio(t[1], t[5]);
+    document.getElementById('k-r').textContent = r == null ? '-' : r.toFixed(1);
+    document.getElementById('k-r-d').innerHTML = rPy == null ? '<span class="flat">no comparison</span>' : 'a year earlier: ' + rPy.toFixed(1);
+    document.getElementById('k-i').textContent = fmt(t[6]);
+    document.getElementById('k-i-d').innerHTML = change(t[6], t[7], false);
+    drawOcc(sec); drawTrend(sec); drawStates(sec);
+    post();
+  }
+
+  function drawOcc(sec){
+    var codes = sec.groups.slice().filter(function(c){ return ((D.latest[S.state] || {})[c] || {})[S.level]; });
+    codes.sort(function(a, b){ return (D.latest[S.state][a][S.level][4] || 0) - (D.latest[S.state][b][S.level][4] || 0); });
+    var y = codes.map(function(c){ return (EN[c] || D.groups[c]) + ' (' + c + ')'; });
+    var vac = codes.map(function(c){ return D.latest[S.state][c][S.level][4]; });
+    var une = codes.map(function(c){ return D.latest[S.state][c][S.level][0]; });
+    var tip = codes.map(function(c){ var x = D.latest[S.state][c][S.level], rr = ratio(x[0], x[4]);
+      return D.groups[c] + '<br>Unemployed per vacancy: ' + (rr == null ? '-' : rr.toFixed(1)); });
+    var traces = [
+      { type:'bar', orientation:'h', name:'Registered vacancies', y:y, x:vac, marker:{color:'#0F5B5A'}, customdata:tip,
+        hovertemplate:'<b>%{y}</b><br>Registered vacancies: %{x:,}<br>%{customdata}<extra></extra>' },
+      { type:'bar', orientation:'h', name:'Unemployed', y:y, x:une, marker:{color:'#E0A93B'}, customdata:tip,
+        hovertemplate:'<b>%{y}</b><br>Unemployed: %{x:,}<br>%{customdata}<extra></extra>' }
+    ];
+    var showPost = S.state === 'Germany' && S.level === 'all';
+    if (showPost) traces.push({ type:'bar', orientation:'h', name:'GATI collection: Jobbörse postings, 20 Nov 2026', y:y,
+      x:codes.map(function(c){ return sec.postings[c] || 0; }), marker:{color:'#9CC5C4'},
+      hovertemplate:'<b>%{y}</b><br>Postings in the GATI collection: %{x:,}<extra></extra>' });
+    document.getElementById('occ-sub').textContent = 'Registered vacancies and unemployed per occupation group (KldB 2010)' +
+      (showPost ? ', with the postings in this dashboard for comparison' : '');
+    traces.reverse();   /* Plotly draws the first trace lowest in each group: keep vacancies on top */
+    var h = Math.max(260, 64 + codes.length * (showPost ? 40 : 32));
+    Plotly.react('ch-occ', traces, {
+      barmode:'group', bargap:.28, bargroupgap:.08, height:h, margin:{l:10, r:16, t:6, b:34}, font:font,
+      xaxis:{gridcolor:'#EEF3F2', tickformat:',d', zeroline:false}, yaxis:{automargin:true, tickfont:{size:11.5}},
+      legend:{orientation:'h', x:0, y:-0.08, yanchor:'top', font:{size:11}, traceorder:'reversed'}, paper_bgcolor:'#fff', plot_bgcolor:'#fff',
+      hoverlabel:{font:{family:'Outfit'}}
+    }, cfg);
+  }
+
+  function drawTrend(sec){
+    var tr = D.trend[S.state] || {};
+    var v = D.months.map(function(_, i){ var s = 0, any = 0; sec.groups.forEach(function(c){ var x = (tr[c] || [])[i]; if (x && x[0] != null){ s += x[0]; any = 1; } }); return any ? s : null; });
+    var u = D.months.map(function(_, i){ var s = 0, any = 0; sec.groups.forEach(function(c){ var x = (tr[c] || [])[i]; if (x && x[1] != null){ s += x[1]; any = 1; } }); return any ? s : null; });
+    var x = D.months.map(mshort);
+    document.getElementById('trend-sub').textContent = 'Registered vacancies and unemployed, all skill levels, ' + mshort(D.months[0]) + ' to ' + mshort(D.months[D.months.length - 1]) +
+      (S.level !== 'all' ? ' (the monthly series are published for all levels only)' : '');
+    Plotly.react('ch-trend', [
+      { type:'scatter', mode:'lines+markers', name:'Registered vacancies', x:x, y:v, line:{color:'#0F5B5A', width:2.5}, marker:{size:5}, hovertemplate:'%{x}: %{y:,}<extra>Registered vacancies</extra>' },
+      { type:'scatter', mode:'lines+markers', name:'Unemployed', x:x, y:u, yaxis:'y2', line:{color:'#E0A93B', width:2.5}, marker:{size:5}, hovertemplate:'%{x}: %{y:,}<extra>Unemployed</extra>' }
+    ], {
+      height: Math.max(260, document.getElementById('ch-occ').offsetHeight || 300), margin:{l:52, r:52, t:6, b:34}, font:font,
+      xaxis:{gridcolor:'#fff', tickfont:{size:11}, tickangle:0, tickvals:x.filter(function(_, i){ return i % 2 === (x.length - 1) % 2; })}, yaxis:{title:{text:'Vacancies', font:{size:11, color:'#0F5B5A'}}, gridcolor:'#EEF3F2', tickformat:',d', rangemode:'tozero'},
+      yaxis2:{title:{text:'Unemployed', font:{size:11, color:'#B98410'}}, overlaying:'y', side:'right', tickformat:',d', showgrid:false, rangemode:'tozero'},
+      legend:{orientation:'h', x:0, y:-0.12, yanchor:'top', font:{size:11}}, paper_bgcolor:'#fff', plot_bgcolor:'#fff', hoverlabel:{font:{family:'Outfit'}}
+    }, cfg);
+  }
+
+  function drawStates(sec){
+    var states = D.states.filter(function(s){ return s !== 'Germany'; });
+    var rows = states.map(function(s){ var t = totals(s, S.level); return { s:s, r:ratio(t[0], t[4]), v:t[4], u:t[0] }; })
+      .filter(function(x){ return x.r != null; }).sort(function(a, b){ return a.r - b.r; });
+    var de = totals('Germany', S.level), deR = ratio(de[0], de[4]);
+    var el = document.getElementById('ch-state');
+    Plotly.react(el, [{
+      type:'bar', x:rows.map(function(x){ return x.s; }), y:rows.map(function(x){ return x.r; }),
+      marker:{color:rows.map(function(x){ return x.s === S.state ? '#C98A0B' : '#1A7B7A'; })},
+      customdata:rows.map(function(x){ return [fmt(x.v), fmt(x.u)]; }),
+      hovertemplate:'<b>%{x}</b><br>Unemployed per vacancy: %{y:.1f}<br>Registered vacancies: %{customdata[0]}<br>Unemployed: %{customdata[1]}<extra></extra>'
+    }], {
+      height:290, margin:{l:44, r:12, t:10, b:92}, font:font, bargap:.25,
+      xaxis:{tickangle:-35, tickfont:{size:11}}, yaxis:{title:{text:'Unemployed per vacancy', font:{size:11}}, gridcolor:'#EEF3F2', zeroline:false},
+      shapes: deR == null ? [] : [{ type:'line', xref:'paper', x0:0, x1:1, y0:deR, y1:deR, line:{color:'#12302E', width:1.2, dash:'dot'} }],
+      annotations: deR == null ? [] : [{ xref:'paper', x:0, y:deR, yanchor:'bottom', xanchor:'left', showarrow:false, text:'Germany ' + deR.toFixed(1), font:{size:11, color:'#12302E'}, bgcolor:'rgba(255,255,255,.85)' }],
+      paper_bgcolor:'#fff', plot_bgcolor:'#fff', hoverlabel:{font:{family:'Outfit'}}
+    }, cfg);
+    if (!el._wired){
+      el._wired = true;
+      el.on('plotly_click', function(ev){ var s = ev.points[0].x; S.state = s; document.getElementById('sel-state').value = s; render(); });
+    }
+  }
+
+  /* tell the page around the iframe how tall this view is */
+  function post(){
+    /* the content's own height, not the page's: the page is never shorter than the frame */
+    var h = Math.ceil(document.getElementById('app').getBoundingClientRect().height);
+    try { parent.postMessage({ type:'gati-embed-height', id:'ba-labour-market', height:h }, '*'); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

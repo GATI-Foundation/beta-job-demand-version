@@ -7,8 +7,8 @@
    Loaded after dashboard.js. Tabs that hold [data-ba-build] hosts are filled
    the first time they are opened.
    ============================================================================ */
-var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261216-1';
-var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261216-1';
+var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261216-3';
+var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261216-3';
 var _baOfficial = null, _baAccuracy = null;
 function baOfficial(){
   if (!_baOfficial) _baOfficial = fetch(BA_OFFICIAL_URL).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -232,6 +232,13 @@ function baRenderAccuracy(panel){
 function populateBaExtras(panel){
   if (!panel || !DATA) return;
   fitValViz(panel);
+  /* GATI x BA labour-market embed: open it on this dashboard's sector */
+  panel.querySelectorAll('.val-embed-frame[data-src]').forEach(function(f){
+    var q = 'sector=' + encodeURIComponent(APP.sector.id);
+    f.src = f.getAttribute('data-src') + '&' + q;
+    f.removeAttribute('data-src');
+    var open = panel.querySelector('.val-embed-open'); if (open) open.href = 'embeds/ba-labour-market.html?' + q;
+  });
   var hosts = panel.querySelectorAll('[data-ba-build]');
   if (!hosts.length) return;
   var needOff = false;
@@ -281,4 +288,15 @@ document.addEventListener('click', function(e){
     if (cs.position === 'sticky' || cs.position === 'fixed') off += h.getBoundingClientRect().height;
   });
   window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
+});
+
+/* The embed reports its height, so its frame never needs an inner scroll bar */
+window.addEventListener('message', function(e){
+  var d = e.data;
+  if (!d || d.type !== 'gati-embed-height' || e.origin !== location.origin) return;
+  document.querySelectorAll('.val-embed-frame').forEach(function(f){
+    if (f.contentWindow !== e.source) return;
+    var h = Math.max(400, Math.ceil(d.height));
+    if (Math.abs(h - (parseInt(f.style.height, 10) || 0)) > 2) f.style.height = h + 'px';
+  });
 });

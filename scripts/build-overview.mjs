@@ -53,13 +53,15 @@ let agency = 0, collected = "";
 for (const s of SECTORS) {
   const { head, rows } = parseCSV(readFileSync(join(ROOT, s.csv), "utf8"));
   const ix = Object.fromEntries(head.map((h, i) => [h, i]));
-  const seen = {};
+  const seen = {}, kldb3 = {};
   let counted = 0;
   for (const r of rows) {
     const isco4 = parseInt(r[ix.ISCO_4], 10), isco2 = parseInt(r[ix.ISCO_2], 10);
     const catClear = GATI_RULES.catClear(r[ix.Employer_Category], r[ix.Employer_Category_Confidence_Level]);
     if (GATI_RULES.reason({ key: r[ix.Posting_Key], isco4, isco2, catClear }, s, seen)) continue;
     counted++;
+    const k5 = String(r[ix.KldB_5] || "");
+    if (/^\d{5}$/.test(k5)) inc(kldb3, k5.slice(0, 3));
     if (!collected) collected = (r[ix.Date_Scraped] || "").slice(0, 10);
     const nm = `${isco4} ${r[ix.ISCO_4_name] || ""}`.trim();
     inc(occ, nm); occSector[nm] = occSector[nm] || s.id;
@@ -68,7 +70,11 @@ for (const s of SECTORS) {
     inc(industry, r[ix.Employer_Category] || "");
     if ((r[ix.Employer_ISIC_2] || "").trim() === "78") agency++;
   }
-  perSector.push({ id: s.id, label: s.label, accent: s.accent, counted });
+  /* the sector's BA occupation groups (KldB 2010, 3 digits) holding at least 1% of its
+     counted postings: used by scripts/build-ba-monthly.py for the BA labour-market embed */
+  const groups = Object.entries(kldb3).filter(([, n]) => n / counted >= 0.01)
+    .sort((a, b) => b[1] - a[1]).map(([code, n]) => ({ code, n }));
+  perSector.push({ id: s.id, label: s.label, accent: s.accent, counted, kldb3: groups });
 }
 
 const distinct = perSector.reduce((a, s) => a + s.counted, 0);
