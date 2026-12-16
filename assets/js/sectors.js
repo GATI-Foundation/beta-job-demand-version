@@ -46,6 +46,7 @@ const SECTORS = [
       { id: "about", label: "About & Methods", file: "content/healthcare-ba-about.html" },
       { id: "indicators", label: "BA Indicators", file: "content/healthcare-ba-indicators.html" },
       { id: "visa", label: "Visa & Language", file: "content/ba-visa-language.html" },
+      { id: "skills", label: "Skills", file: "content/skills.html" },
       { id: "validation", label: "Validation", file: "content/validation.html" }
     ],
     icon: "M12 21s-6.7-4.35-9.2-8.06C1 10.24 1.9 6.5 5.2 5.6 7.3 5 9.3 6 12 8.7c2.7-2.7 4.7-3.7 6.8-3.1 3.3.9 4.2 4.64 2.4 7.34C18.7 16.65 12 21 12 21z"
@@ -61,6 +62,7 @@ const SECTORS = [
       { id: "about", label: "About & Methods", file: "content/hospitality-ba-about.html" },
       { id: "indicators", label: "BA Indicators", file: "content/hospitality-ba-indicators.html" },
       { id: "visa", label: "Visa & Language", file: "content/ba-visa-language.html" },
+      { id: "skills", label: "Skills", file: "content/skills.html" },
       { id: "validation", label: "Validation", file: "content/validation.html" }
     ],
     icon: "M4 3h16v2H4zm2 4h12l-1 13H7L6 7zm4 3v7m4-7v7"
@@ -75,6 +77,7 @@ const SECTORS = [
       { id: "about", label: "About & Methods", file: "content/construction-ba-about.html" },
       { id: "indicators", label: "BA Indicators", file: "content/construction-ba-indicators.html" },
       { id: "visa", label: "Visa & Language", file: "content/ba-visa-language.html" },
+      { id: "skills", label: "Skills", file: "content/skills.html" },
       { id: "validation", label: "Validation", file: "content/validation.html" }
     ],
     icon: "M3 21h18M6 21V9l6-4 6 4v12M9 21v-6h6v6"
@@ -90,6 +93,7 @@ const SECTORS = [
       { id: "about", label: "About & Methods", file: "content/logistics-ba-about.html" },
       { id: "indicators", label: "BA Indicators", file: "content/logistics-ba-indicators.html" },
       { id: "visa", label: "Visa & Language", file: "content/ba-visa-language.html" },
+      { id: "skills", label: "Skills", file: "content/skills.html" },
       { id: "validation", label: "Validation", file: "content/validation.html" }
     ],
     icon: "M3 7h11v8H3zM14 10h4l3 3v2h-7zM7 19a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z"

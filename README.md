@@ -64,6 +64,15 @@ The notebook output now goes to `data-private/germany/<sector>.csv` (git-ignored
   download link in `scripts/build-ba-monthly.py`), then run `npm run build:overview` and
   `npm run build:ba-monthly`. The yearly district figures in the `badata` R package
   (RegioHub, 2012 to 2025) were reviewed for this view but are not used yet.
+- **Skills tab.** Skills, qualifications, languages, personal skills and job conditions read
+  from the posting text with transparent German keyword rules (`scripts/skills-taxonomy.mjs`;
+  occupation-specific skills only within their sector, negated mentions skipped).
+  `npm run build:skills` reads the full-text sample in `data-private/` and writes
+  `data/germany/<sector>-skills.json`: each sampled posting's public `Posting_Key` with the
+  rules it matched, no text. The tab joins it to the counted postings, so the page filters,
+  an occupation selector and a skill-level selector all apply. A last card uses fields every
+  posting has (working hours, hybrid, stated pay, days open). Add `--check` to print matched
+  snippets for each rule when changing the rules.
 - **Data notes** list what needs repeat collection: a fixed 90-day window, monthly
   republication, fast-moving sectors and how long postings stay open.
 
@@ -129,6 +138,8 @@ scripts/build-meta.mjs       per-sector meta.json files (npm run build:meta)
 scripts/build-official.py    BA shortage, approvals and vacancy figures (npm run build:official)
 scripts/build-overview.mjs   all-sectors overview for germany.html (npm run build:overview)
 scripts/build-ba-monthly.py  BA monthly labour market by occupation (npm run build:ba-monthly)
+scripts/skills-taxonomy.mjs, build-skills.mjs   Skills tab rules and data (npm run build:skills)
+assets/js/skills.js          the Skills tab
 embeds/ba-labour-market.html interactive GATI view of the BA monthly figures
 scripts/build-visa-sample.py, score-visa-accuracy.py   accuracy check for the signals
 assets/js/ba-extras.js       Validation comparisons and the Visa & Language tab

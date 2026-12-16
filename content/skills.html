@@ -1,0 +1,84 @@
+<!-- Skills tab (shared by every sector). Built by assets/js/skills.js from
+     data/germany/<sector>-skills.json (scripts/build-skills.mjs) joined to the
+     counted postings, so the page filters at the top apply. -->
+<div class="insight-box">
+  <b>Skills and job conditions.</b> Which skills, qualifications and working conditions employers name in their
+  postings, read from the full posting text. Full text exists for a random sample of postings only, so every figure
+  from the text says how many sampled postings it rests on. The last card covers all counted postings.
+</div>
+
+<div class="sk-ctrls">
+  <div class="sk-ctrl"><label for="sk-occ">Occupation</label><select id="sk-occ"><option value="ALL">All occupations</option></select></div>
+  <div class="sk-ctrl"><label>Skill level</label>
+    <div class="sk-seg" id="sk-level">
+      <button type="button" data-l="ALL" class="on">All</button><button type="button" data-l="1">Helper</button><button type="button" data-l="2">Skilled</button><button type="button" data-l="3">Specialist</button><button type="button" data-l="4">Expert</button>
+    </div>
+  </div>
+  <div class="sk-scope" id="sk-scope">Loading&hellip;</div>
+</div>
+
+<div class="sk-kpis" id="sk-kpis"></div>
+
+<div class="card card-t sk-card">
+  <div class="card-head" data-experimental>Skills Named in Job Descriptions</div>
+  <div class="card-sub">
+    <b>What it shows.</b> The share of sampled postings that name each skill, qualification or language. A posting can
+    name many.<br>
+    <b>How skills are read.</b> GATI's keyword rules match German wording in the posting title and text, for example
+    "Grundpflege", "Staplerschein" or "Teamfähigkeit". Occupation-specific skills are only looked for in their sector.
+    A mention right after "kein", "keine", "ohne" or "nicht" is not counted. The rules are in
+    <code>scripts/skills-taxonomy.mjs</code>.<br>
+    <b>Read with care.</b> A skill counts when it is mentioned, whether it is required, preferred or offered as
+    training. Rules miss unusual wording and can catch a word used in another sense. Their accuracy has not been
+    measured yet.
+  </div>
+  <div class="card-body">
+    <div class="sk-chips" id="sk-cats"></div>
+    <div id="sk-skills"></div>
+  </div>
+</div>
+
+<div class="grid-2 sk-grid">
+  <div class="card card-g sk-card">
+    <div class="card-head" data-experimental>Skill Profile by Occupation</div>
+    <div class="card-sub">
+      <b>What it shows.</b> For each occupation with at least 30 sampled postings, the share of its postings that name at
+      least one skill in each group. Click a row to select that occupation.<br>
+      <b>Read with care.</b> Same rules and limits as the chart above.
+    </div>
+    <div class="card-body"><div id="sk-heat"></div></div>
+  </div>
+  <div class="card card-b sk-card">
+    <div class="card-head" data-experimental>Skills Often Asked for Together</div>
+    <div class="card-sub">
+      <b>What it shows.</b> The skills that most often come as a package. "Times more likely" compares how often two
+      skills appear together with how often they would if they were unrelated. The list is ranked by that value.<br>
+      <b>Read with care.</b> Only pairs found in at least 3% of sampled postings, and in 10 or more, are shown.
+    </div>
+    <div class="card-body"><div id="sk-pairs"></div></div>
+  </div>
+</div>
+
+<div class="card card-t sk-card">
+  <div class="card-head" data-experimental>The Job as Described</div>
+  <div class="card-sub">
+    <b>What it shows.</b> What the sampled postings say about working time, the contract, pay, and benefits and support,
+    as the share of postings that mention each.<br>
+    <b>Read with care.</b> Not mentioning something does not mean it is absent: many postings leave out pay or leave,
+    for example. Agency work is read from the wording of the posting ("Arbeitnehmer&uuml;berlassung", "Zeitarbeit",
+    "Kundenunternehmen").
+  </div>
+  <div class="card-body"><div class="sk-cond" id="sk-cond"></div></div>
+</div>
+
+<div class="card card-g sk-card">
+  <div class="card-head">Job Facts for All Counted Postings</div>
+  <div class="card-sub">
+    <b>What it shows.</b> Facts every BA posting carries, for all counted postings in the current view, not only the
+    sample: working hours as BA records them, whether pay is stated, the stated monthly pay range, and how many days
+    the posting had been open on the collection day.<br>
+    <b>Read with care.</b> Pay is stated in a minority of postings, so the medians describe those postings only.
+    Monthly pay is BA's conversion of the stated amount.
+  </div>
+  <div class="card-body"><div id="sk-facts"></div></div>
+</div>

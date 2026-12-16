@@ -496,6 +496,7 @@ function showTab(id, btn){
   if (id==='regional')   tierSectors(rows);
   if (id==='explorer')   tierTitles(rows);
   if (id==='classify')   renderClassifications(rows);
+  if (id==='skills' && typeof renderSkills==='function') renderSkills();
 
   /* Run the heavy requirements extractor lazily - only when the user opens
      a tab that needs it, and only once. This keeps the initial dashboard
@@ -531,6 +532,7 @@ function renderAll(){
   if (APP.activeTab==='regional')   tierSectors(rows);
   if (APP.activeTab==='explorer')   tierTitles(rows);
   if (APP.activeTab==='classify')   renderClassifications(rows);
+  if (APP.activeTab==='skills' && typeof renderSkills==='function') renderSkills();
   tagClassifications();
 }
 
