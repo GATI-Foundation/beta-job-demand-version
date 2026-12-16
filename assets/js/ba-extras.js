@@ -7,8 +7,8 @@
    Loaded after dashboard.js. Tabs that hold [data-ba-build] hosts are filled
    the first time they are opened.
    ============================================================================ */
-var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261215-4';
-var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261215-4';
+var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261216-1';
+var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261216-1';
 var _baOfficial = null, _baAccuracy = null;
 function baOfficial(){
   if (!_baOfficial) _baOfficial = fetch(BA_OFFICIAL_URL).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -231,6 +231,7 @@ function baRenderAccuracy(panel){
 /* ---- entry point: called by showTab() the first time a tab opens ---------- */
 function populateBaExtras(panel){
   if (!panel || !DATA) return;
+  fitValViz(panel);
   var hosts = panel.querySelectorAll('[data-ba-build]');
   if (!hosts.length) return;
   var needOff = false;
@@ -251,3 +252,33 @@ function populateBaExtras(panel){
       h.innerHTML = '<div class="alert-box">Could not load the official BA figures.</div>'; });
   });
 }
+
+/* ---- Validation: fit the EURES views to the card, and the section jumps ---- */
+var VAL_W = 1366, VAL_H = 822, VAL_MAX = 0.82, VAL_MIN = 0.55;
+function fitValViz(scope){
+  (scope || document).querySelectorAll('.val-stage').forEach(function(stage){
+    var body = stage.parentNode, w = body.clientWidth - 36;      /* card padding */
+    if (w <= 0) return;                                           /* tab hidden */
+    var k = Math.min(VAL_MAX, w / VAL_W), narrow = k < VAL_MIN;
+    if (narrow) k = VAL_MIN;
+    body.classList.toggle('val-narrow', narrow);
+    stage.style.width = Math.round(VAL_W * k) + 'px';
+    stage.style.height = Math.round(VAL_H * k) + 'px';
+    var f = stage.querySelector('.val-viz'); if (f) f.style.transform = 'scale(' + k.toFixed(4) + ')';
+  });
+}
+var _valFitT;
+window.addEventListener('resize', function(){ clearTimeout(_valFitT); _valFitT = setTimeout(function(){ fitValViz(); }, 120); });
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('.val-jump [data-jump]');
+  if (!b) return;
+  var t = document.getElementById(b.getAttribute('data-jump'));
+  if (!t) return;
+  /* land below the sticky header and tab bar, whatever their height */
+  var off = 12;
+  document.querySelectorAll('header, .tab-nav, #tab-nav').forEach(function(h){
+    var cs = getComputedStyle(h);
+    if (cs.position === 'sticky' || cs.position === 'fixed') off += h.getBoundingClientRect().height;
+  });
+  window.scrollTo({ top: window.scrollY + t.getBoundingClientRect().top - off, behavior: 'smooth' });
+});

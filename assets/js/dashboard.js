@@ -400,6 +400,8 @@ function fillStats(scope){
   });
   var v = {
     'sector-name': APP.sector.label.toLowerCase(),
+    'eures-sector': ({ healthcare: 'Human health and social work activities', hospitality: 'Accommodation and food service activities',
+                       construction: 'Construction', logistics: 'Transportation and storage' })[APP.sector.id] || 'the matching sector',
     'scope-names': scopeNames(APP.sector.scopeIsco),
     'source': APP.sector.source || 'StepStone Germany',
     'posted-from': fullDate(m.firstPosted), 'posted-to': fullDate(m.lastPosted), 'collected': fullDate(m.collectedOn),
@@ -507,6 +509,7 @@ function showTab(id, btn){
       panel.removeAttribute('data-needs-visa');
       setTimeout(function(){ populateVisaExtract(panel); }, 30);
     }
+    if (typeof fitValViz==='function') setTimeout(function(){ fitValViz(panel); }, 0);
     if (panel.getAttribute('data-needs-ba')==='1' && typeof populateBaExtras==='function'){
       panel.removeAttribute('data-needs-ba');
       setTimeout(function(){ populateBaExtras(panel); }, 30);
