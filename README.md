@@ -56,6 +56,14 @@ The notebook output now goes to `data-private/germany/<sector>.csv` (git-ignored
   `germany.html`. The four BA collections do not overlap, so the sectors add up. Note that
   `Job_ID` restarts at BA-1 in every sector file, so `Posting_Key` only identifies a
   posting within one sector.
+- **BA labour market this month** (Validation tab, section 6). `embeds/ba-labour-market.html`
+  is an interactive GATI view of BA's monthly "Arbeitsmarkt nach Berufen (KldB 2010)" tables:
+  registered vacancies, unemployed, unemployed per vacancy and vacancies registered over 12
+  months, by state and skill level, for each sector's occupation groups, with a 12-month trend.
+  Each month: add the new file as `data-private/official/berufe/ba-berufe-YYYYMM.xlsx` (BA
+  download link in `scripts/build-ba-monthly.py`), then run `npm run build:overview` and
+  `npm run build:ba-monthly`. The yearly district figures in the `badata` R package
+  (RegioHub, 2012 to 2025) were reviewed for this view but are not used yet.
 - **Data notes** list what needs repeat collection: a fixed 90-day window, monthly
   republication, fast-moving sectors and how long postings stay open.
 
@@ -120,6 +128,8 @@ scripts/build-public-data.mjs         data-private/ to data/ (npm run build:data
 scripts/build-meta.mjs       per-sector meta.json files (npm run build:meta)
 scripts/build-official.py    BA shortage, approvals and vacancy figures (npm run build:official)
 scripts/build-overview.mjs   all-sectors overview for germany.html (npm run build:overview)
+scripts/build-ba-monthly.py  BA monthly labour market by occupation (npm run build:ba-monthly)
+embeds/ba-labour-market.html interactive GATI view of the BA monthly figures
 scripts/build-visa-sample.py, score-visa-accuracy.py   accuracy check for the signals
 assets/js/ba-extras.js       Validation comparisons and the Visa & Language tab
 assets/js/overview.js        all-sectors overview on germany.html

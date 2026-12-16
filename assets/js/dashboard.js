@@ -1865,6 +1865,8 @@ function buildStaticTabs(){
         if (sec.querySelector('#quals-extract')) sec.setAttribute('data-needs-quals','1');
         if (sec.querySelector('#visa-extract'))  sec.setAttribute('data-needs-visa','1');
         if (sec.querySelector('[data-ba-build]')) sec.setAttribute('data-needs-ba','1');
+        /* the tab may have been opened before its content arrived: run its loaders now */
+        if (sec.classList.contains('active')) showTab(t.id, btn);
       })
       .catch(function(){ sec.innerHTML='<div class="alert-box">Could not load <code>'+esc(t.file)+'</code>. If testing locally, serve over http.</div>'; });
   });

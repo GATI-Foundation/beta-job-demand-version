@@ -14,6 +14,7 @@
   <button type="button" data-jump="val-ba-score"><b>3</b> Match with BA statistics</button>
   <button type="button" data-jump="val-ba-shortage"><b>4</b> Shortage by state</button>
   <button type="button" data-jump="val-ba-approvals"><b>5</b> Approvals for non-EU workers</button>
+  <button type="button" data-jump="val-ba-market"><b>6</b> BA labour market this month</button>
 </nav>
 
 <div class="card card-t val-card" id="val-eures-occ">
@@ -119,4 +120,33 @@
     as a whole, so the two tables are separate.
   </div>
   <div class="card-body" id="ba-val-approvals" data-ba-build="approvals"><div class="gloss-desc">Loading&hellip;</div></div>
+</div>
+
+<div class="card card-t val-card" id="val-ba-market">
+  <div class="card-head"><span class="val-num">6</span>BA Labour Market by Occupation, Latest Month</div>
+  <div class="card-sub">
+    <b>Source.</b> Statistik der Bundesagentur f&uuml;r Arbeit, Arbeitsmarkt nach Berufen (KldB 2010), monthly figures
+    for Germany and the 16 states. The latest month is November 2026 (the December figures follow in January), and the
+    trend covers December 2025 to November 2026.<br>
+    <b>What it shows.</b> For the occupation groups that hold at least 1% of this sector's postings: registered
+    vacancies, unemployed people, unemployed per vacancy, and vacancies registered over the past 12 months, by state and
+    skill level. For Germany at all skill levels it also shows this dashboard's postings beside the registered vacancies.<br>
+    <b>Read with care.</b> Registered vacancies are the jobs employers report to the BA, a subset of all openings, while
+    the Jobb&ouml;rse also carries postings employers publish themselves. So this dashboard can count more postings than
+    BA registered vacancies. Unemployed people are counted by the occupation they are looking for. Fewer unemployed people
+    per vacancy means a tighter market.<br>
+    <b>Rebuild.</b> <code>python3 scripts/build-ba-monthly.py</code> after adding the new month's file to
+    <code>data-private/official/berufe/</code>. GATI analysis of BA statistics, not an official BA product.
+  </div>
+  <div class="card-body val-body">
+    <div class="val-embed">
+      <iframe class="val-embed-frame" title="GATI view of BA labour-market statistics by occupation" loading="lazy"
+              data-src="embeds/ba-labour-market.html?v=20261216-3&amp;embed=1"></iframe>
+    </div>
+    <div class="val-links">
+      Source: Statistik der Bundesagentur f&uuml;r Arbeit, GATI Foundation analysis &middot;
+      <a class="val-embed-open" href="embeds/ba-labour-market.html" target="_blank" rel="noopener">Open full size</a> &middot;
+      <a href="https://statistik.arbeitsagentur.de/SiteGlobals/Forms/Suche/Einzelheftsuche_Formular.html?topic_f=berufe-heft-kldb2010" target="_blank" rel="noopener">BA source tables</a>
+    </div>
+  </div>
 </div>

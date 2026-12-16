@@ -8,6 +8,7 @@
     "build:meta": "node scripts/build-meta.mjs",
     "build:data": "node scripts/build-public-data.mjs",
     "build:overview": "node scripts/build-overview.mjs",
-    "build:official": "python3 scripts/build-official.py"
+    "build:official": "python3 scripts/build-official.py",
+    "build:ba-monthly": "python3 scripts/build-ba-monthly.py"
   }
 }
