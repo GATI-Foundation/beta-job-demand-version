@@ -2,18 +2,25 @@
      EURES job vacancy dashboard, with data from the European Labour Authority.
      Figures marked data-stat are filled in by dashboard.js for the open sector. -->
 <div class="insight-box">
-  <b>Validation.</b> This tab sets the dashboard beside an independent source: Cedefop's EURES job
-  vacancy dashboard, built with the European Labour Authority (ELA) from vacancies published on the
-  EURES portal. Use it to check whether the occupation mix in this dashboard matches what employers
-  register with public employment services, in Germany and across Europe.
+  <b>Validation.</b> This tab sets the dashboard beside independent and official sources. Two views from
+  Cedefop's EURES job vacancy dashboard, built with the European Labour Authority (ELA) from vacancies published
+  on the EURES portal, show the occupation mix and the sector mix in Germany. Below them, the sector is compared
+  with the Bundesagentur f&uuml;r Arbeit's own statistics.
 </div>
 
-<div class="card card-t">
-  <div class="card-head">EURES Job Vacancies by Country and Occupation</div>
+<nav class="val-jump" aria-label="Sections of this tab">
+  <button type="button" data-jump="val-eures-occ"><b>1</b> EURES by occupation</button>
+  <button type="button" data-jump="val-eures-sec"><b>2</b> EURES by sector</button>
+  <button type="button" data-jump="val-ba-score"><b>3</b> Match with BA statistics</button>
+  <button type="button" data-jump="val-ba-shortage"><b>4</b> Shortage by state</button>
+  <button type="button" data-jump="val-ba-approvals"><b>5</b> Approvals for non-EU workers</button>
+</nav>
+
+<div class="card card-t val-card" id="val-eures-occ">
+  <div class="card-head"><span class="val-num">1</span>EURES Job Vacancies by Country and Occupation</div>
   <div class="card-sub">
     <b>Source.</b> Cedefop Skills-OVATE, EURES job vacancy insights, with data from the European Labour
-    Authority. It covers EURES vacancies over the past four quarters. The exact dates are shown at the top
-    of the dashboard.<br>
+    Authority. It covers EURES vacancies from 1 October 2025 to 30 September 2026, as shown at the top of the view.<br>
     <b>How to compare.</b> The view opens with Germany (DE) selected. Ctrl-click the <span data-stat="sector-name">sector</span>
     groups in the 2-digit chart: <span data-stat="scope-names">the sector's ISCO groups</span>. Compare how large they
     are against each other with this dashboard's Weekly Posting Volume and Classifications views.<br>
@@ -23,26 +30,56 @@
     groups occupations only at the 1-digit and 2-digit level, so the comparison works for the occupation mix, not
     for exact counts.<br>
     <b>Controls.</b> Ctrl-click to select several countries or occupations, click a selection again to clear it,
-    and reload the page to reset everything.
+    and reload the page to reset everything. The view is scaled to fit the page. Use "Open full size" for the
+    full-size version.
   </div>
   <div class="card-body val-body">
-    <div class="val-frame">
+    <div class="val-stage">
       <iframe class="val-viz" loading="lazy" allowfullscreen
               title="Cedefop EURES dashboard: job vacancies by country and occupation"
-              src="https://public.tableau.com/shared/8HG6SZ727?:embed=y&amp;:showVizHome=no&amp;:display_count=y&amp;:toolbar=yes&amp;:animate_transition=yes&amp;:language=en-US"></iframe>
+              src="https://public.tableau.com/shared/8HG6SZ727?:embed=y&amp;:showVizHome=no&amp;:display_count=n&amp;:toolbar=yes&amp;:animate_transition=yes&amp;:language=en-US"></iframe>
     </div>
     <div class="val-links">
       Source: Cedefop and the European Labour Authority, EURES job vacancy insights &middot;
-      <a href="https://public.tableau.com/app/profile/real.time.labour.market.intelligence/viz/shared/YW2T43DB4" target="_blank" rel="noopener">Open in Tableau Public</a> &middot;
+      <a href="https://public.tableau.com/app/profile/real.time.labour.market.intelligence/viz/shared/YW2T43DB4" target="_blank" rel="noopener">Open full size</a> &middot;
       <a href="https://www.cedefop.europa.eu/en/tools/skills-online-vacancies/ela-eures/countries-occupations" target="_blank" rel="noopener">Cedefop page</a>
+    </div>
+  </div>
+</div>
+
+<div class="card card-g val-card" id="val-eures-sec">
+  <div class="card-head"><span class="val-num">2</span>EURES Job Vacancies by Sector and Occupation</div>
+  <div class="card-sub">
+    <b>Source.</b> Cedefop Skills-OVATE, EURES job vacancy insights, sectors and occupations, with data from the
+    European Labour Authority, 1 October 2025 to 30 September 2026. Sectors are industries (NACE Rev.2 sections),
+    and occupations are 2-digit ISCO groups.<br>
+    <b>How to compare.</b> The view opens with Germany (DE) selected. Click <b><span data-stat="eures-sector">the matching sector</span></b>
+    in the sector chart, and the occupation chart and map show that sector only. Then Ctrl-click
+    <span data-stat="scope-names">the sector's ISCO groups</span> in the occupation chart.<br>
+    <b>Read with care.</b> This dashboard defines a sector by occupation, while EURES defines it by the employer's
+    industry. A nurse hired by a staffing agency counts under administrative and support services in EURES, for
+    example. The same notes on source and period as view 1 apply.<br>
+    <b>Controls.</b> Choose the country from the drop-down at the top. Ctrl-click to select several sectors or
+    occupations, click a selection again to clear it, and reload the page to reset everything.
+  </div>
+  <div class="card-body val-body">
+    <div class="val-stage">
+      <iframe class="val-viz" loading="lazy" allowfullscreen
+              title="Cedefop EURES dashboard: job vacancies by sector and occupation"
+              src="https://public.tableau.com/shared/SWG7J4J6S?:embed=y&amp;:showVizHome=no&amp;:display_count=n&amp;:toolbar=yes&amp;:animate_transition=yes&amp;:language=en-US"></iframe>
+    </div>
+    <div class="val-links">
+      Source: Cedefop and the European Labour Authority, EURES job vacancy insights &middot;
+      <a href="https://public.tableau.com/shared/SWG7J4J6S?:display_count=n&amp;:origin=viz_share_link" target="_blank" rel="noopener">Open full size</a> &middot;
+      <a href="https://www.cedefop.europa.eu/en/node/157292" target="_blank" rel="noopener">Cedefop page</a>
     </div>
   </div>
 </div>
 
 <!-- Official BA statistics. Built by assets/js/ba-extras.js from the counted
      postings of the open sector and data/official/ba-official-2025.json. -->
-<div class="card card-g" style="margin-top:14px">
-  <div class="card-head">How Closely This Dashboard Matches Official BA Statistics</div>
+<div class="card card-g val-card" id="val-ba-score">
+  <div class="card-head"><span class="val-num">3</span>How Closely This Dashboard Matches Official BA Statistics</div>
   <div class="card-sub">
     <b>Match score.</b> 100 minus the index of dissimilarity: half the sum of the differences between this
     dashboard's shares and the official shares, over the same categories. 100 means the same mix and 0 means
@@ -58,8 +95,8 @@
   <div class="card-body" id="ba-val-score" data-ba-build="score"><div class="gloss-desc">Loading&hellip;</div></div>
 </div>
 
-<div class="card card-t" style="margin-top:14px">
-  <div class="card-head">BA Shortage Occupations by State (Engpassanalyse 2025)</div>
+<div class="card card-t val-card" id="val-ba-shortage">
+  <div class="card-head"><span class="val-num">4</span>BA Shortage Occupations by State (Engpassanalyse 2025)</div>
   <div class="card-sub">
     <b>Source.</b> Statistik der Bundesagentur f&uuml;r Arbeit, Fachkr&auml;fteengpassanalyse 2025, results by state
     (published May 2026). BA scores each occupation group (KldB 2010, 3 digits) by state and skill level. A score of
@@ -72,8 +109,8 @@
   <div class="card-body" id="ba-val-shortage" data-ba-build="shortage"><div class="gloss-desc">Loading&hellip;</div></div>
 </div>
 
-<div class="card card-b" style="margin-top:14px">
-  <div class="card-head">BA Approvals for Non-EU Workers, 2025</div>
+<div class="card card-b val-card" id="val-ba-approvals">
+  <div class="card-head"><span class="val-num">5</span>BA Approvals for Non-EU Workers, 2025</div>
   <div class="card-sub">
     <b>Source.</b> Statistik der Bundesagentur f&uuml;r Arbeit, approvals (Zustimmungen) for employment of
     third-country nationals, 2025 (published February 2026).<br>

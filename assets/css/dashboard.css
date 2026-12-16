@@ -254,9 +254,21 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .alert-box .box-btn{color:#A3382A;background:#FDF1EE;border-color:#F1C5BC}
 /* Validation tab: embedded Cedefop / ELA EURES dashboard */
 .val-body{padding:6px 16px 12px}
-.val-frame{overflow:auto;border:1px solid #E4EEEE;border-radius:8px;background:#fff}
-.val-viz{display:block;width:100%;min-width:1100px;height:830px;border:0}
-.val-links{margin-top:8px;font-size:11px;color:#7A9C9C}
+/* Validation tab: the two EURES views are 1366 x 822 Tableau dashboards. They are
+   drawn at that size and scaled to fit the card (ba-extras.js, fitValViz), so they
+   never fill the whole page and never need an inner scroll bar. */
+.val-card{margin-top:16px;scroll-margin-top:var(--val-offset,124px)}
+.val-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:#0F5B5A;color:#fff;font-size:11px;font-weight:700;flex:none}
+.val-body{background:#F6FAFA;border-top:1px solid #E4EEEE;padding:18px 18px 12px}
+.val-stage{position:relative;margin:0 auto;width:1120px;height:674px;max-width:100%;overflow:hidden;border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(15,46,46,.08),0 6px 22px rgba(15,46,46,.10)}
+.val-stage .val-viz{position:absolute;top:0;left:0;width:1366px;height:822px;border:0;transform-origin:0 0;transform:scale(.82)}
+.val-body.val-narrow{overflow-x:auto}
+.val-body.val-narrow .val-stage{max-width:none}
+.val-jump{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}
+.val-jump button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border:1px solid #D4E5E5;border-radius:16px;background:#fff;color:#12302E;font:500 12px/1 inherit;cursor:pointer}
+.val-jump button b{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#E3EFED;color:#0F5B5A;font-size:10.5px}
+.val-jump button:hover{border-color:#1A7B7A;color:#0F5B5A}
+.val-links{margin:10px auto 0;font-size:11px;color:#7A9C9C;text-align:center}
 .val-links a{color:#1A7B7A;font-weight:600;text-decoration:none}
 .val-links a:hover{text-decoration:underline}
 @media (max-width:900px){ .dn-grid{grid-template-columns:1fr} .data-note{margin:12px 14px 0} }
