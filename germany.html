@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/base.css?v=20261204-5" />
-  <link rel="stylesheet" href="assets/css/landing.css?v=20261204-5" />
-  <link rel="stylesheet" href="assets/css/footer.css?v=20261204-5" />
+  <link rel="stylesheet" href="assets/css/base.css?v=20261215-4" />
+  <link rel="stylesheet" href="assets/css/landing.css?v=20261215-4" />
+  <link rel="stylesheet" href="assets/css/footer.css?v=20261215-4" />
 </head>
 <body>
   <header class="site-head">
@@ -33,7 +33,7 @@
         <p class="eyebrow">Global Skills Mobility · Germany corridor</p>
         <h1 class="hero__title">Where Germany is hiring, sector by sector.</h1>
         <p class="hero__lede">
-          Every live job posting on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse, coded from
+          Every job posting open on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse, coded from
           the BA occupation (KldB 2010) to ISCO-08 and mapped to German states. Built to the
           same structure as the StepStone dashboards so the two sources can be compared
           sector by sector.
@@ -44,6 +44,17 @@
           <span class="chip chip--gold">Research · Design · Catalyse</span>
         </div>
       </div>
+    </section>
+
+    <!-- All four sectors together (overview.js, data/germany/overview.json) -->
+    <section class="wrap overview" id="overview">
+      <div class="sectors__head">
+        <h2>All four sectors together</h2>
+        <p class="muted">The overall picture from the four BA collections. They were made with sector-specific
+          searches, so this is the combined demand in healthcare, hospitality, construction and logistics, not the
+          whole German job market. Counts follow the same rules as each dashboard.</p>
+      </div>
+      <div id="overview-body"><p class="muted">Loading&hellip;</p></div>
     </section>
 
     <!-- Sector cards -->
@@ -62,7 +73,7 @@
       <div class="card datanote__card">
         <h3>About the data</h3>
         <p class="muted">
-          GATI analysis of every job posting live on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse
+          GATI analysis of every job posting open on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse
           when the data was collected (20 November 2026). Each posting is coded from the BA occupation
           (KldB 2010) to ISCO-08 and each employer to an industry (ISIC Rev.4). The figures show what
           employers advertised: they are postings, not vacancies filled or hires, and they do not update
@@ -100,8 +111,9 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="assets/js/sectors.js?v=20261204-5"></script>
-  <script src="assets/js/landing.js?v=20261204-5"></script>
+  <script src="assets/js/sectors.js?v=20261215-4"></script>
+  <script src="assets/js/landing.js?v=20261215-4"></script>
+  <script src="assets/js/overview.js?v=20261215-4"></script>
 
 <!-- Back-to-top button -->
 <style>

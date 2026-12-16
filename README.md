@@ -35,6 +35,30 @@ The notebook output now goes to `data-private/germany/<sector>.csv` (git-ignored
 `Title_DE`, and keeps every BA extra column listed above. After the public build,
 `construction.csv` is about 72 MB.
 
+### PRD follow-ups (official statistics, signals, overview)
+
+- **Validation tab.** Below the EURES embed, three views compare the sector with BA's own
+  statistics: a match score for occupations, occupation groups, states and employer
+  industries; the share of postings in BA shortage occupations by state (Engpassanalyse
+  2025); and BA approvals for non-EU workers in 2025 by state and by occupation group.
+  The figures come from `data/official/ba-official-2025.json`, built by
+  `npm run build:official` from the two BA downloads kept in `data-private/official/`
+  (source links are in `scripts/build-official.py`).
+- **Visa & Language tab.** Visa, permit or recognition support, relocation help and the
+  German level asked for, by ISCO-4 occupation, read from the full-text sample. Marked
+  Experimental until the accuracy is measured.
+- **Accuracy of the signals.** `python3 scripts/build-visa-sample.py` drew 300 postings
+  for hand-labelling into `data-private/visa-accuracy/visa-labelling-sample.xlsx`. Once
+  at least 200 are labelled, `python3 scripts/score-visa-accuracy.py` writes the
+  precision and recall to `data/germany/visa-accuracy.json`, and the tab shows them.
+- **All four sectors together.** `npm run build:overview` writes
+  `data/germany/overview.json` (aggregate counts after the same rules), shown on
+  `germany.html`. The four BA collections do not overlap, so the sectors add up. Note that
+  `Job_ID` restarts at BA-1 in every sector file, so `Posting_Key` only identifies a
+  posting within one sector.
+- **Data notes** list what needs repeat collection: a fixed 90-day window, monthly
+  republication, fast-moving sectors and how long postings stay open.
+
 ---
 
 # GATI Job Demand Dashboard (shared structure)
@@ -94,6 +118,12 @@ assets/js/landing.js         sector cards with counted postings
 assets/js/requirements-extractor.js   visa and job-requirement rules
 scripts/build-public-data.mjs         data-private/ to data/ (npm run build:data)
 scripts/build-meta.mjs       per-sector meta.json files (npm run build:meta)
+scripts/build-official.py    BA shortage, approvals and vacancy figures (npm run build:official)
+scripts/build-overview.mjs   all-sectors overview for germany.html (npm run build:overview)
+scripts/build-visa-sample.py, score-visa-accuracy.py   accuracy check for the signals
+assets/js/ba-extras.js       Validation comparisons and the Visa & Language tab
+assets/js/overview.js        all-sectors overview on germany.html
+data/official/               official BA figures used by the Validation tab
 data/<country>/<sector>.csv  public files the site loads
 data-private/                full pipeline files (git-ignored, never committed)
 jsx/                         employer-sector derivation scripts from the pipeline
@@ -102,8 +132,8 @@ jsx/                         employer-sector derivation scripts from the pipelin
 ## Update the data
 
 1. Put the full pipeline CSVs in `data-private/<country>/<sector>.csv`.
-2. Run `npm run build:data`.
-3. Commit only the changed files in `data/` and push. Vercel redeploys.
+2. Run `npm run build:data`, then `npm run build:overview`.
+3. Commit only the changed files in `data/` through a pull request. Vercel redeploys.
 
 See `data/README.md` for exactly what the build keeps, drops and adds.
 
