@@ -54,7 +54,10 @@ const KEEP = [
   /* Canada extras (written by canada_jobbank_pipeline.py): the source's own
      occupation codes, vacancy count and coded job facts, kept as they are. */
   "NOC_2021", "NOC_2016", "Vacancy_Count", "Salary_Min_Monthly_CAD", "Salary_Max_Monthly_CAD",
-  "Official_Language", "Education", "Experience"
+  "Official_Language", "Education", "Experience",
+  /* Taiwan extras (written by taiwan_jobs_pipeline.py) */
+  "TW_Common_Occupation", "TW_SOC_6", "Salary_Min_Monthly_TWD", "Salary_Max_Monthly_TWD", "Salary_Type",
+  "Application_Deadline"
 ];
 const ADDED = ["Posting_Key", "Employer_Key", "Visa_Tags", "Job_Tags"];
 

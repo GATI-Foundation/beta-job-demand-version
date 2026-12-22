@@ -40,6 +40,7 @@ const COUNTRIES = [
        (about 63% of all postings), so a missing employer industry does not
        remove a posting here. It shows as "Not specified" instead. */
     employerCategoryOptional: true,
+    employerNote: "Most of these are postings that Job Bank takes in from partner job boards, which carry no industry.",
     collectedText: "Job Bank monthly open data files for October and November 2026",
     repeatNote: "Job Bank publishes a new file each month. Growth between months and how long postings stay open need more months, and will be added as further files are processed.",
     /* Canada sector files are cut from one national file, so each posting sits
@@ -68,10 +69,37 @@ const COUNTRIES = [
     tagline: "Healthcare, hospitality, construction, logistics",
     source: "", regionNoun: "region", regionNounPlural: "Regions",
     regionWord: { one: "region", many: "regions" } },
-  { id: "taiwan", label: "Taiwan", flag: "\uD83C\uDDF9\uD83C\uDDFC", active: true, pending: true, page: "taiwan.html",
-    tagline: "Healthcare, hospitality, construction, logistics",
-    source: "", regionNoun: "city or county", regionNounPlural: "Cities and counties",
-    regionWord: { one: "region", many: "regions" } },
+  { id: "taiwan", label: "Taiwan", flag: "\uD83C\uDDF9\uD83C\uDDFC", active: true, page: "taiwan.html",
+    tagline: "Taiwanjobs \u00b7 healthcare, hospitality, construction, logistics",
+    source: "Taiwanjobs (Workforce Development Agency, Ministry of Labor)",
+    regionNoun: "city or county", regionNounPlural: "Cities and counties",
+    regionWord: { one: "region", many: "regions" },
+    /* Taiwanjobs gives the employer name but no industry. The industry is read
+       from the name with fixed keyword rules, so names that match no rule show
+       as "Not specified" and are still counted. */
+    employerCategoryOptional: true,
+    employerNote: "Taiwanjobs gives no industry. It is read from the employer name, and names that match no rule have none.",
+    agencyNote: "Agencies are found from the employer name (\u4eba\u529b, \u6d3e\u9063, \u4ef2\u4ecb).",
+    /* listings stay open until filled and carry their last update date, so the
+       weekly chart uses the most recent 26 weeks, as for Germany */
+    weekWindow: 26,
+    updatedDates: true,   /* the source gives the last update date, not the first posting date */
+    collectedText: "Taiwanjobs vacancy list exported on 22 December 2026",
+    repeatNote: "This is one export. Growth between rounds and how long postings stay open need further exports, and will be added as they are processed.",
+    /* same sector lists as Canada: one national file, one sector per posting */
+    scopes: {
+      healthcare:   [22, 32, 532],
+      hospitality:  [141, 511, 512, 513, 94, 4224, 5151, 9112],
+      construction: [71, 72, 74, 9312, 9313],
+      logistics:    [831, 832, 833, 8342, 8343, 8344, 835, 9321, 9331, 9332, 9333, 9334, 432]
+    },
+    scopeLabels: {
+      healthcare: "ISCO 22 \u00b7 32 \u00b7 532", hospitality: "ISCO 14 \u00b7 51 \u00b7 94 \u00b7 4224",
+      construction: "ISCO 71 \u00b7 72 \u00b7 74 \u00b7 931", logistics: "ISCO 83 \u00b7 93 \u00b7 432"
+    },
+    staticTabs: function (s) {
+      return [{ id: "about", label: "About & Methods", file: "content/taiwan-about.html" }];
+    } },
   { id: "japan",   label: "Japan",   flag: "\uD83C\uDDEF\uD83C\uDDF5", active: false,
     tagline: "SSW &amp; TITP corridors \u00b7 coming soon" },
   { id: "gulf",    label: "Gulf States", flag: "\uD83C\uDDE6\uD83C\uDDEA", active: false,

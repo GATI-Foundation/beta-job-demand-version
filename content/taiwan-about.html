@@ -1,0 +1,40 @@
+<div class="insight-box" style="margin-bottom:16px">
+  <b>What this dashboard covers.</b> Job postings listed on Taiwanjobs (台灣就業通), the public job board of the
+  Workforce Development Agency, Ministry of Labor, in an export of its open data vacancy list made on 22 December 2026.
+  The export holds 30,105 postings for 117,031 vacancies. 9,717 of them fall in one of the four sectors and are shown
+  across the four dashboards. The layout, columns and charts are the same as the Germany dashboards so the countries
+  can be read side by side.
+</div>
+<div class="grid-2">
+  <div class="card card-t">
+    <div class="card-head">Postings by sector</div>
+    <table class="data-tbl"><thead><tr><th>Sector</th><th>Postings</th><th>Vacancies stated</th><th>Employer industry known</th></tr></thead><tbody>
+      <tr><td>Healthcare</td><td>3,100</td><td>12,204</td><td>88%</td></tr>
+      <tr><td>Hospitality</td><td>2,671</td><td>10,033</td><td>50%</td></tr>
+      <tr><td>Construction</td><td>1,754</td><td>6,805</td><td>58%</td></tr>
+      <tr><td>Logistics &amp; Transport</td><td>2,192</td><td>6,483</td><td>54%</td></tr>
+      <tr><td>All four sectors</td><td>9,717</td><td>35,525</td><td>64%</td></tr>
+    </tbody></table>
+    <div class="card-sub" style="padding:8px 14px 12px">Outside the four sectors: 20,375 postings. With an occupation code that has no match: 13 postings.</div>
+  </div>
+  <div class="card card-g">
+    <div class="card-head">Employer Sectors (from Employer_Category)</div>
+    <div class="card-sub">Computed from the loaded dataset.</div>
+    <div id="about-sector-gloss"><div class="gloss-desc" style="padding:10px 14px">Loading sector list from the data&hellip;</div></div>
+  </div>
+</div>
+<div class="card card-b" style="margin-top:14px">
+  <div class="card-head">Methods &amp; Caveats</div>
+  <div style="font-size:12px;line-height:1.9;padding:0 14px 14px;color:#334">
+    <b>Source.</b> Taiwanjobs vacancy list (台灣就業通網站職缺清單), Ministry of Labor open data, dataset A17000000J-030144, published under the Open Government Data License, version 1.0. The interface returns at most 1,000 postings per query, so a full list is built from many queries. A check of six counties against the live interface on 22 December 2026 found 2,151 of the 2,342 postings it listed for them in this export (92%), so the export is close to complete but not the full list.<br>
+    <b>Occupation.</b> Each posting carries a Taiwanjobs common occupation code (通俗職業, 6 digits). The Jobooks occupation pages of the Workforce Development Agency place every common occupation in one unit group of the Taiwan Standard Occupational Classification, 6th revision. The Ministry of Labor table between that classification and ISCO-08 then gives the ISCO-08 unit group. Where the table gives more than one, the choice is made in this order. First, a fixed choice for the common occupation, recorded with its reason. Next, the ISCO-08 code equal to the Taiwan code. Last, the first full link in the table. <i>ISCO_Source</i> names the route, and <i>TW_Common_Occupation</i> and <i>TW_SOC_6</i> keep the original codes. Care service workers (照顧服務員) are coded as health care assistants, or as home-based personal care workers when the title or employer names home care or the employer is a private household.<br>
+    <b>Sector scope.</b> The national list is cut into four sector files, so each posting sits in one sector only. Healthcare: ISCO 22, 32, 532. Hospitality: ISCO 141, 511, 512, 513, 94, 4224, and cleaners (5151, 9112) only when the employer is a hotel or restaurant or the title names hotel work. Construction: ISCO 71, 72, 74, 9312, 9313. Logistics &amp; Transport: ISCO 831, 832, 833, 8342, 8343, 8344, 835, 9321, 9331 to 9334, 432.<br>
+    <b>Employer sector.</b> Taiwanjobs gives the employer name but no industry. The industry is read from the name with fixed keyword rules, for example 醫院 or 診所 for human health, 護理之家 for residential care, 居家 or 社區式 for home and community care, 飯店 or 旅館 for accommodation, 營造 or 工程行 for construction, and 人力 or 派遣 for employment agencies. Names of the form surname plus 先生 or 小姐 are private individuals hiring for their household. Names that match no rule show as "Not specified" and are still counted.<br>
+    <b>Dates.</b> <i>Date_Posted</i> is the last update date of the posting (職缺更新日期), not the first publication date. Postings stay listed until filled, so 632 of them were last updated before the most recent 26 weeks. The weekly chart covers the last 26 weeks, and older postings still count in every total.<br>
+    <b>Job titles.</b> The titles are shown in Chinese as employers wrote them. A machine translation was tested and left out, because it got too many short job titles wrong. Every title carries its ISCO-08 occupation in English.<br>
+    <b>Salary.</b> Taiwanjobs gives pay in New Taiwan dollars per month, day or hour. Daily and hourly pay is converted to a monthly amount (21.7 days or 173.3 hours per month) and kept in <i>Salary_Min_Monthly_TWD</i> and <i>Salary_Max_Monthly_TWD</i>. Postings paid by qualification give a regular monthly wage of at least NT$40,000, which is kept as the minimum. Piece-rate pay is left empty. The euro salary columns are left empty.<br>
+    <b>Counts.</b> Postings, not vacancies. A posting can be for several vacancies, and <i>Vacancy_Count</i> keeps the number Taiwanjobs gives.<br>
+    <b>Postings made before hiring migrant workers.</b> An employer who applies to hire a migrant worker in the categories open to them (for example caregivers, domestic helpers, factory, construction, farm and fishing workers) must first advertise the job on this national job board for at least seven days to recruit local workers (Regulations on the Permission and Administration of the Employment of Foreign Workers, Article 17). Some postings, for example many household caregiver postings by private individuals, are this step. The source does not mark them, so they are counted like any other posting.<br>
+    <b>Left empty.</b> Fields that exist only for Germany: KldB code, German language level, visa and relocation flags, the BA hard-to-fill flag and the euro salary. The Validation tab compares postings with official German statistics and EURES, so it is not shown for Taiwan. A Taiwanese comparison will be added later.
+  </div>
+</div>

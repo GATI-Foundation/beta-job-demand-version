@@ -1,15 +1,32 @@
 # Taiwan
 
-Public sector files for Taiwan go here, in the same schema as `data/germany/`:
-`healthcare.csv`, `hospitality.csv`, `construction.csv` and `logistics.csv`, built
-with `npm run build:data` from the full files in `data-private/taiwan/`. Then run
-`node scripts/build-overview.mjs taiwan` to write `overview.json` for the
-Taiwan page.
+Public sector files for Taiwan, in the same schema as `data/germany/`:
+`healthcare.csv`, `hospitality.csv`, `construction.csv` and `logistics.csv`.
 
-The `State` column uses the English city or county names of the map in
-`assets/geo/taiwan.geojson`:
+Source: Taiwanjobs vacancy list (台灣就業通網站職缺清單), Workforce Development
+Agency, Ministry of Labor, open data dataset A17000000J-030144
+(https://data.gov.tw/dataset/44062, API description at
+https://apiservice.mol.gov.tw/OdService/openapi/OAS.html), Open Government Data
+License, version 1.0. Export of 22 December 2026.
 
-Changhua County, Chiayi City, Chiayi County, Hsinchu City, Hsinchu County, Hualien County, Kaohsiung City, Keelung City, Kinmen County, Lienchiang County, Miaoli County, Nantou County, New Taipei City, Penghu County, Pingtung County, Taichung City, Tainan City, Taipei City, Taitung County, Taoyuan City, Yilan County, Yunlin County.
+To rebuild:
 
-When the files are in place, set `pending: false` and `source` for `taiwan` in
-`COUNTRIES` (`assets/js/sectors.js`).
+```
+python3 scripts/taiwan_jobs_pipeline.py taiwan_jobs_2026-12-22.json --ref <reference folder> --out data-private/taiwan
+node scripts/build-public-data.mjs taiwan
+node scripts/build-overview.mjs taiwan
+```
+
+The reference folder is filled on first use: the Jobooks standard occupation
+pages (`jobooks/`), the Ministry of Labor table between the Taiwan Standard
+Occupational Classification (6th revision) and ISCO-08 (`soc6_isco08.pdf`), and
+the ILO ISCO-08 structure (`isco08_en.xlsx`). The script header lists the
+addresses.
+
+Columns that exist only for Taiwan: `TW_Common_Occupation`, `TW_SOC_6`,
+`Vacancy_Count`, `Salary_Min_Monthly_TWD`, `Salary_Max_Monthly_TWD`,
+`Salary_Type`, `Application_Deadline`, `Education`, `Experience`. Columns that
+exist only for Germany are left empty.
+
+The `State` column uses the English city and county names of the map in
+`assets/geo/taiwan.geojson`.

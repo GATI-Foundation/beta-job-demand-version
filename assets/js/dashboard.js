@@ -277,8 +277,8 @@ function renderDataNote(){
         '<span class="dn-pill dn-pill-note">Snapshot, not live</span>' +
         (indicative ? '<span class="dn-pill dn-pill-warn">Indicative</span>' : '') + '</div>' +
       '<dl class="dn-facts">' +
-        '<div><dt>Posted</dt><dd>'+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+
-          (m.olderOpen ? ' (last '+m.weekWindow+' weeks). '+fmt(m.olderOpen)+' postings first published earlier are still open and are included in every total' : '')+'</dd></div>' +
+        '<div><dt>'+(CI.updatedDates ? 'Last updated' : 'Posted')+'</dt><dd>'+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+
+          (m.olderOpen ? ' (last '+m.weekWindow+' weeks). '+fmt(m.olderOpen)+' postings '+(CI.updatedDates ? 'last updated' : 'first published')+' earlier are still open and are included in every total' : '')+'</dd></div>' +
         '<div><dt>Collected</dt><dd>'+(CI.collectedText ? esc(CI.collectedText) : fullDate(m.collectedOn)+', once')+'</dd></div>' +
         '<div><dt>Counted</dt><dd><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings loaded</dd></div>' +
         '<div><dt>Filters</dt><dd>'+esc(filt)+'</dd></div>' +
@@ -298,9 +298,10 @@ function renderDataNote(){
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
       '<li><b>Chart notes.</b> Click the <button type="button" class="info-btn info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> next to a chart title to read how the chart is built. Clicking this one opens every note on the current tab.</li>' +
       (isDE ? '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark (Visa &amp; Language) show signals that GATI\u2019s BA pipeline read from the full text of a sample of postings. Their accuracy is being measured against a hand-labelled sample.</li>' : '') +
-      (s.employerCategoryOptional && shown ? '<li><b>Employer industry.</b> '+pct(noInd,shown)+'% of counted postings have no employer industry in the source, mostly postings that '+esc(src)+' takes in from partner job boards. They are counted and shown as Not specified.</li>' : '') +
+      (s.employerCategoryOptional && shown ? '<li><b>Employer industry.</b> '+pct(noInd,shown)+'% of counted postings have no employer industry. '+esc(CI.employerNote||'')+' They are counted and shown as Not specified.</li>' : '') +
       (CI.repeatNote ? '<li><b>Repeat collection.</b> '+esc(CI.repeatNote)+'</li>' : '<li><b>Needs repeat collection.</b> This is one collection, made on '+esc(fullDate(m.collectedOn))+'. Four views need the data collected again on a schedule: a fixed 90-day window, monthly republication, growth in sectors and occupations between rounds (fast-moving demand), and how long postings stay open or are reposted. They will be added once at least two more rounds have been collected.</li>') +
-      (advTot && s.employerCategoryOptional ? '<li><b>Recruitment agencies.</b> Of the postings where the source says who placed them, '+
+      (advTot && s.employerCategoryOptional && CI.agencyNote ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings are from recruitment agencies. '+esc(CI.agencyNote)+'</li>' : '') +
+      (advTot && s.employerCategoryOptional && !CI.agencyNote ? '<li><b>Recruitment agencies.</b> Of the postings where the source says who placed them, '+
         pct(agency, advTot-(adv['Not clear']||0))+'% were placed by placement agencies. The source does not say this for postings taken in from partner job boards.</li>' : '') +
       (advTot && !s.employerCategoryOptional ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         ((typeof GATI_COUNTRY==='undefined' || GATI_COUNTRY==='germany') ? 'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), ' : '')+
