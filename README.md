@@ -81,6 +81,9 @@ The notebook output now goes to `data-private/germany/<sector>.csv` (git-ignored
 # GATI Job Demand Dashboard (shared structure)
 
 Sector dashboards of advertised job demand in GATI's skills-mobility corridors.
+Canada, the Czech Republic, Singapore and Taiwan have their own pages, cards and
+dashboards in the same layout. Their data is being added (see "Adding a country").
+
 This edition covers Germany: healthcare, hospitality, construction and logistics,
 built from every posting live on the BA Jobbörse when the data was collected.
 
@@ -124,8 +127,11 @@ are committed.
 ## Files
 
 ```
-index.html                   corridor landing page (Germany only for now)
+index.html                   corridor landing page, one card per active country
 germany.html                 sector cards for Germany
+canada.html, czech-republic.html, singapore.html, taiwan.html
+                             sector cards for the other countries (same layout, data being added)
+assets/geo/                  boundary files for the regional maps of the other countries
 dashboard.html               dashboard shell, one per sector via ?sector=<id>
 content/                     BA About & Methods and BA Indicators tabs per sector (generated)
 assets/js/sectors.js         sectors, ISCO scope per sector, publication rules
@@ -190,3 +196,22 @@ view, which adds the Validation tab and an "Internal view" badge.
   between audiences is a one-line change there.
 - **Note:** this controls what the page shows, not the files in `/data`, which
   stay publicly downloadable.
+
+## Adding a country
+
+Every country uses the same four sectors, ISCO-08 scopes, publication rules and
+dashboard. A country is defined by one entry in `COUNTRIES` and one in `REGIONS`
+(`assets/js/sectors.js`), its page (`<id>.html`, built like `germany.html` with
+`data-country="<id>"` on the `<html>` element) and its data folder
+`data/<id>/`. Dashboards for a country open as `dashboard.html?sector=<sector>&country=<id>`.
+
+1. Put the standardised full files in `data-private/<id>/<sector>.csv`, with
+   `State` values that match the region names in `assets/geo/<id>.geojson`
+   (listed in `data/<id>/README.md`).
+2. Run `npm run build:data` and `node scripts/build-overview.mjs <id>`.
+3. In `COUNTRIES`, set `pending: false`, fill in `source`, and add
+   `staticTabs` and `weekWindow` if the country needs them.
+4. Fill in the data note and hero text on `<id>.html`.
+
+While `pending` is true, the card, the page and the dashboards exist and say the
+data is being added.

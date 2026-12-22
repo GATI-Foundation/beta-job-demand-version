@@ -37,7 +37,7 @@
       '<div class="sector-card__stat is-loading" id="stat-' + s.id + '">' +
         '<span class="skeleton"></span></div>' +
       '<span class="sector-card__cta">Open dashboard <span class="arw" aria-hidden="true">&rarr;</span></span>' +
-      '<a class="sector-card__link" href="dashboard.html?sector=' + encodeURIComponent(s.id) + '">Open the ' + s.label + ' dashboard</a>';
+      '<a class="sector-card__link" href="' + dashboardUrl(s.id) + '">Open the ' + s.label + ' dashboard</a>';
 
     grid.appendChild(card);
 
@@ -56,7 +56,9 @@
         el.classList.remove("is-loading");
         if (!n) {
           el.classList.add("is-empty");
-          el.innerHTML = '<span class="stat-pending">Add data/' + sec.id + '.csv to see counts</span>';
+          el.innerHTML = (typeof GATI_COUNTRY_INFO !== "undefined" && GATI_COUNTRY_INFO.pending)
+            ? '<span class="stat-pending">Data being added</span>'
+            : '<span class="stat-pending">Add data/' + GATI_COUNTRY + '/' + sec.id + '.csv to see counts</span>';
           return;
         }
         el.innerHTML =
@@ -122,7 +124,9 @@
         var el = document.getElementById("stat-" + sec.id);
         if(!el) return;
         el.classList.remove("is-loading");
-        el.innerHTML = '<span class="stat-unit" style="color:#7A9C9C">Open to view details</span>';
+        el.innerHTML = (typeof GATI_COUNTRY_INFO !== "undefined" && GATI_COUNTRY_INFO.pending)
+          ? '<span class="stat-pending">Data being added</span>'
+          : '<span class="stat-unit" style="color:#7A9C9C">Open to view details</span>';
       }
       var killTimer = setTimeout(paintUnknown, 5000);
 
