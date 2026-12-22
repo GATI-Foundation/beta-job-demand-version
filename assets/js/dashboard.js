@@ -1841,7 +1841,14 @@ function pareto(id, ranked, total, title){
 
 /* ======= STATIC (per-sector) TABS ======================================== */
 function buildStaticTabs(){
-  var tabs=(APP.sector.staticTabs||[]);
+  /* wait for the viewer's role (assets/js/access.js): internal tabs are never built for the public view */
+  if (typeof GATI_ACCESS !== 'undefined') GATI_ACCESS.ready.then(buildStaticTabsFor, function(){ buildStaticTabsFor(); });
+  else buildStaticTabsFor();
+}
+function buildStaticTabsFor(){
+  var tabs=(APP.sector.staticTabs||[]).filter(function(t){
+    return typeof GATI_ACCESS === 'undefined' || GATI_ACCESS.can('tab.'+t.id);
+  });
   if(!tabs.length) return;
   var nav=document.getElementById('tab-nav');
   var mount=document.getElementById('static-tabs');

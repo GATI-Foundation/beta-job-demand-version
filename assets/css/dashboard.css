@@ -333,3 +333,16 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .sk-facts tr.sk-sel td{background:#FFF8E8}
 @media (max-width:1100px){ .sk-cond{grid-template-columns:repeat(2,1fr)} .sk-kpis{grid-template-columns:repeat(2,1fr)} }
 @media (max-width:700px){ .sk-cond{grid-template-columns:1fr} .sk-scope{margin-left:0;text-align:left} }
+
+/* ---- header: internal badge and admin button (assets/js/access.js, admin-button.js) ---- */
+.hdr-internal{flex-shrink:0;margin-left:12px;padding:3px 10px;border-radius:999px;background:#E5B04A;color:#2A1E00;
+  font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.admin-slot{flex-shrink:0;margin-left:6px}
+.admin-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:600 12.5px 'Outfit',sans-serif;
+  text-decoration:none;cursor:pointer;white-space:nowrap}
+.admin-btn:hover{background:rgba(255,255,255,.14)}
+.admin-btn.is-in{background:#E5B04A;border-color:#E5B04A;color:#2A1E00}
+.admin-btn.is-in:hover{background:#F0C46A}
+.admin-btn[disabled]{opacity:.7;cursor:default}
+@media (max-width:700px){.admin-btn span{display:none}}
