@@ -174,3 +174,19 @@ python3 -m http.server 8000
 
 The pages fetch CSVs, so they need to be served over http rather than opened
 as files.
+
+## Public vs internal view
+
+Everyone sees the public dashboard. The GATI team can sign in for the internal
+view, which adds the Validation tab and an "Internal view" badge.
+
+- **Sign in:** the "Admin" button (top right) opens `admin.html`; enter the access token.
+- **Setup (once):** in Vercel, Project → Settings → Environment Variables, add
+  `GATI_ADMIN_TOKEN` with a long random value, then redeploy. Without it, nobody
+  can sign in and everyone gets the public view. Changing it signs everyone out.
+- **Local preview:** add `?view=admin` to the URL on localhost (no server needed);
+  `?view=public` shows the public view anywhere.
+- **What is internal:** the `FEATURES` list in `assets/js/access.js`. Moving a tab
+  between audiences is a one-line change there.
+- **Note:** this controls what the page shows, not the files in `/data`, which
+  stay publicly downloadable.
