@@ -50,7 +50,7 @@ const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
 
 const perSector = [];
 const occ = {}, occSector = {}, state = {}, stateBySector = {}, industry = {};
-let agency = 0, collected = "";
+let agency = 0, collected = "", postedFrom = "", postedTo = "", vacancies = 0, hasVacancies = false;
 
 for (const s of SECTORS) {
   const { head, rows } = parseCSV(readFileSync(join(ROOT, s.csv), "utf8"));
@@ -64,7 +64,12 @@ for (const s of SECTORS) {
     counted++;
     const k5 = String(r[ix.KldB_5] || "");
     if (/^\d{5}$/.test(k5)) inc(kldb3, k5.slice(0, 3));
-    if (!collected) collected = (r[ix.Date_Scraped] || "").slice(0, 10);
+    const sc = (r[ix.Date_Scraped] || "").slice(0, 10), dp = (r[ix.Date_Posted] || "").slice(0, 10);
+    if (sc > collected) collected = sc;
+    if (dp && (!postedFrom || dp < postedFrom)) postedFrom = dp;
+    if (dp > postedTo) postedTo = dp;
+    /* Canada: Job Bank states how many vacancies each posting is for */
+    if (ix.Vacancy_Count !== undefined) { hasVacancies = true; vacancies += parseInt(r[ix.Vacancy_Count], 10) || 1; }
     const nm = `${isco4} ${r[ix.ISCO_4_name] || ""}`.trim();
     inc(occ, nm); occSector[nm] = occSector[nm] || s.id;
     const st = r[ix.State] || "";
@@ -83,6 +88,9 @@ const distinct = perSector.reduce((a, s) => a + s.counted, 0);
 const out = {
   built: new Date().toISOString().slice(0, 10),
   collected,
+  postedFrom,
+  postedTo,
+  ...(hasVacancies ? { vacancies } : {}),
   distinct,
   sumOfSectors: perSector.reduce((a, s) => a + s.counted, 0),
   sectors: perSector,

@@ -1,0 +1,38 @@
+<div class="insight-box" style="margin-bottom:16px">
+  <b>What this dashboard covers.</b> Job postings first published on Canada's Job Bank between 1 October and
+  30 November 2026, taken from the monthly open data files that Employment and Social Development Canada (ESDC)
+  publishes on open.canada.ca. The two monthly files hold 118,065 postings. 45,548 of them fall in one of the four
+  sectors and are shown across the four dashboards. The layout, columns and charts are the same as the Germany
+  dashboards so the two countries can be read side by side.
+</div>
+<div class="grid-2">
+  <div class="card card-t">
+    <div class="card-head">Postings by sector</div>
+    <table class="data-tbl"><thead><tr><th>Sector</th><th>Postings</th><th>Vacancies stated</th><th>From partner job boards</th><th>Employer industry known</th></tr></thead><tbody>
+      <tr><td>Healthcare</td><td>11,156</td><td>15,912</td><td>71%</td><td>29%</td></tr>
+      <tr><td>Hospitality</td><td>13,404</td><td>21,524</td><td>40%</td><td>60%</td></tr>
+      <tr><td>Construction</td><td>12,919</td><td>23,044</td><td>43%</td><td>57%</td></tr>
+      <tr><td>Logistics &amp; Transport</td><td>8,069</td><td>15,672</td><td>63%</td><td>37%</td></tr>
+      <tr><td>All four sectors</td><td>45,548</td><td>76,152</td><td>52%</td><td>48%</td></tr>
+    </tbody></table>
+    <div class="card-sub" style="padding:8px 14px 12px">Outside the four sectors: 71,602 postings. With no occupation code at all: 915 postings.</div>
+  </div>
+  <div class="card card-g">
+    <div class="card-head">Employer Sectors (from Employer_Category)</div>
+    <div class="card-sub">Computed from the loaded dataset.</div>
+    <div id="about-sector-gloss"><div class="gloss-desc" style="padding:10px 14px">Loading sector list from the data&hellip;</div></div>
+  </div>
+</div>
+<div class="card card-b" style="margin-top:14px">
+  <div class="card-head">Methods &amp; Caveats</div>
+  <div style="font-size:12px;line-height:1.9;padding:0 14px 14px;color:#334">
+    <b>Source.</b> Job Bank open data, "All job postings" for October and November 2026 (open.canada.ca dataset ea639e28-c0fc-48bf-b5dd-b8899bd43072), published under the Open Government Licence, Canada. Each monthly file lists the postings first published in that month. The two files share no posting ID.<br>
+    <b>Occupation.</b> Job Bank codes each posting to the National Occupational Classification (NOC). The NOC 2016 code is converted to ISCO-08 with the Statistics Canada concordance between NOC 2011 and ISCO-08, which applies to NOC 2016 because the two versions share the same structure. Postings that carry only a NOC 2021 code (1,582 across all files) are first taken back to NOC 2016 with the Statistics Canada correspondence table. Where a NOC code links to more than one ISCO-08 group, the link is chosen in this order. First, a link whose listed titles match the posting's job title. Next, a fixed choice recorded with its reason. Then the one general link. Last, the link whose wording is closest to the NOC title. <i>ISCO_Source</i> names the route for every posting, and <i>NOC_2016</i> and <i>NOC_2021</i> keep the original codes.<br>
+    <b>Sector scope.</b> The national files are cut into four sector files, so each posting sits in one sector only. Healthcare: ISCO 22, 32, 532. Hospitality: ISCO 141, 511, 512, 513, 94, 4224, and cleaners (5151, 9112) only when the employer is in accommodation and food services or the title names a hotel, motel or resort. Construction: ISCO 71, 72, 74, 9312, 9313. Logistics &amp; Transport: ISCO 831, 832, 833, 8342, 8343, 8344, 835, 9321, 9331 to 9334, 432.<br>
+    <b>Employer sector.</b> Job Bank gives no employer name. The industry (NAICS) is given only for postings entered on Job Bank itself. Postings that Job Bank takes in from partner job boards, about 63% of all postings, have no industry and show as "Not specified". They are still counted, unlike Germany, where an unclear employer sector removes a posting. NAICS is converted to ISIC Rev.4 with the Statistics Canada concordance (NAICS Canada 2022 to ISIC Rev.4), taking the ISIC section or division that most NAICS codes under the label fall into. Where no ISIC section covers at least three quarters of them, the NAICS label is kept as it is and marked "(NAICS)". Postings flagged by Job Bank as placed by a placement agency are counted under employment activities (ISIC 78). This flag exists only for Job Bank's own postings, so the agency share is not shown.<br>
+    <b>Dates.</b> <i>Date_Posted</i> is Job Bank's first posting date. <i>Date_Scraped</i> is the last day of the monthly file.<br>
+    <b>Salary.</b> Job Bank gives pay in Canadian dollars per hour, day, week, two weeks, month or year. It is converted to a monthly amount (173.3 hours, 21.7 days or 4.33 weeks per month) and kept in <i>Salary_Min_Monthly_CAD</i> and <i>Salary_Max_Monthly_CAD</i>. The euro salary columns are left empty.<br>
+    <b>Counts.</b> Postings, not vacancies. A posting can be for several vacancies, and <i>Vacancy_Count</i> keeps the number Job Bank gives. Some employers publish the same job in many locations, and each location is a separate posting in the source. These are kept, because they have different IDs and locations.<br>
+    <b>Left empty.</b> Fields that exist only for Germany: KldB code, German language level, visa and relocation flags, the BA hard-to-fill flag and the euro salary. The Validation tab compares postings with official German statistics and EURES, so it is not shown for Canada. A Canadian comparison will be added later.
+  </div>
+</div>

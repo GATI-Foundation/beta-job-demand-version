@@ -14,7 +14,7 @@
   var country = (typeof GATI_COUNTRY !== "undefined") ? GATI_COUNTRY : "germany";
   var info = (typeof GATI_COUNTRY_INFO !== "undefined") ? GATI_COUNTRY_INFO : {};
   var regionNoun = info.regionNoun || "state";
-  fetch("data/" + country + "/overview.json?v=20261222-3").then(function (r) {
+  fetch("data/" + country + "/overview.json?v=20261222-5").then(function (r) {
     if (!r.ok) throw new Error(r.status); return r.json();
   }).then(function (o) {
     var col = {}, lab = {};
@@ -26,10 +26,17 @@
       return '<span><i style="background:' + s.accent + '"></i>' + esc(s.label) + " " + fmt(s.counted) + "</span>";
     }).join("") + "</div>";
 
+    /* A source that states vacancies per posting (Canada's Job Bank) shows the vacancy
+       total instead of the agency share, because it flags agencies only on part of its postings. */
+    var period = o.vacancies && o.postedFrom
+      ? "Four sectors, posted " + day(o.postedFrom) + " to " + day(o.postedTo)
+      : "Four sectors, collected " + day(o.collected);
     var kpis = '<div class="ov-kpis">' +
-      kpi(fmt(o.distinct), "Counted postings", "Four sectors, collected " + day(o.collected)) +
+      kpi(fmt(o.distinct), "Counted postings", period) +
       kpi(Math.round(biggest.counted / o.distinct * 100) + "%", "In " + esc(biggest.label.toLowerCase()), "The largest of the four sectors") +
-      kpi(Math.round(o.agencyShare * 100) + "%", "Placed by agencies", "Staffing and recruitment agencies (ISIC 78)") +
+      (o.vacancies
+        ? kpi(fmt(o.vacancies), "Vacancies advertised", "As stated on each posting")
+        : kpi(Math.round(o.agencyShare * 100) + "%", "Placed by agencies", "Staffing and recruitment agencies (ISIC 78)")) +
       kpi(Math.round(topState.n / o.distinct * 100) + "%", "In " + esc(topState.name), "The " + regionNoun + " with the most postings") +
       "</div>";
 

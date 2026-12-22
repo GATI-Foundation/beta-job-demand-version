@@ -50,7 +50,11 @@ const KEEP = [
   "KldB_5", "Skill_Level", "In_ISCO_Scope", "Title_DE", "PLZ", "Days_Open",
   "Salary_Min_Monthly_EUR", "Salary_Max_Monthly_EUR", "Posting_Source",
   "Core_Employer_Type", "German_CEFR_Level", "Visa_Sponsorship_Flag",
-  "Relocation_Support_Flag", "BA_Hard_To_Fill_Flag"
+  "Relocation_Support_Flag", "BA_Hard_To_Fill_Flag",
+  /* Canada extras (written by canada_jobbank_pipeline.py): the source's own
+     occupation codes, vacancy count and coded job facts, kept as they are. */
+  "NOC_2021", "NOC_2016", "Vacancy_Count", "Salary_Min_Monthly_CAD", "Salary_Max_Monthly_CAD",
+  "Official_Language", "Education", "Experience"
 ];
 const ADDED = ["Posting_Key", "Employer_Key", "Visa_Tags", "Job_Tags"];
 
