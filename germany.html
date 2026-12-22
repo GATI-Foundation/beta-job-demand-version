@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/base.css?v=20261215-4" />
-  <link rel="stylesheet" href="assets/css/landing.css?v=20261215-4" />
+  <link rel="stylesheet" href="assets/css/landing.css?v=20261222" />
   <link rel="stylesheet" href="assets/css/footer.css?v=20261215-4" />
 </head>
 <body>
@@ -22,6 +22,7 @@
       <nav class="site-nav">
         <a href="https://gatifoundation.org/" target="_blank" rel="noopener">About GATI</a>
         <a href="https://gatifoundation.org/resource-center" target="_blank" rel="noopener">Resource Center</a>
+        <span id="admin-slot" class="admin-slot"></span>
       </nav>
     </div>
   </header>
@@ -74,7 +75,7 @@
         <h3>About the data</h3>
         <p class="muted">
           GATI analysis of every job posting open on the Bundesagentur f&uuml;r Arbeit (BA) Jobb&ouml;rse
-          when the data was collected (20 November 2026). Each posting is coded from the BA occupation
+          when the data was collected (22 December 2026). Each posting is coded from the BA occupation
           (KldB 2010) to ISCO-08 and each employer to an industry (ISIC Rev.4). The figures show what
           employers advertised: they are postings, not vacancies filled or hires, and they do not update
           in real time. Sectors with fewer than 50,000 counted postings are shown as indicative. Each
@@ -113,7 +114,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="assets/js/sectors.js?v=20261215-4"></script>
   <script src="assets/js/landing.js?v=20261215-4"></script>
-  <script src="assets/js/overview.js?v=20261215-4"></script>
+  <script src="assets/js/overview.js?v=20261222-2"></script>
+  <script src="assets/js/admin-button.js?v=20261222"></script>
 
 <!-- Back-to-top button -->
 <style>

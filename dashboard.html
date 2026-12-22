@@ -27,6 +27,7 @@
       <span class="t1" id="hdr-t1">Sector Demand Intelligence</span>
       <span class="t2" id="hdr-t2">German Labour Market · Bundesagentur für Arbeit · Jobbörse</span>
     </div>
+    <span class="hdr-internal" data-feature="badge.internal" title="You are seeing the internal view">Internal view</span>
   </div>
   <div class="hdr-filters">
     <select id="hdr-switch" class="hdr-switch" onchange="switchSector(this.value)" title="Switch sector" aria-label="Switch sector"></select>
@@ -43,6 +44,7 @@
     </button>
   </div>
   <span id="filter-count"></span>
+  <div id="admin-slot" class="admin-slot"></div>
 </header>
 
 <script>
@@ -290,6 +292,7 @@
   </div>
 </footer>
 
+<script src="assets/js/access.js?v=20261222"></script>
 <script src="assets/js/sectors.js?v=20261222-1"></script>
 <script src="assets/js/data-loader.js?v=20261222-1"></script>
 <script src="assets/js/requirements-extractor.js?v=20261222-1"></script>
@@ -298,6 +301,7 @@
 <script src="assets/js/dashboard.js?v=20261222-1"></script>
 <script src="assets/js/ba-extras.js?v=20261222-1"></script>
 <script src="assets/js/skills.js?v=20261222-1"></script>
+<script src="assets/js/admin-button.js?v=20261222"></script>
 
 <!-- Back-to-top button -->
 <style>
