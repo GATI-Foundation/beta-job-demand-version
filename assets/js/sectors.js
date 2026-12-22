@@ -11,23 +11,69 @@
 const CSV_BASE = ""; // "" = same-repo /data folder, or a raw.githubusercontent.com base URL
 
 /* ---- COUNTRY LAYER --------------------------------------------------------
-   Data is organised per country: data/<country>/<sector>.csv. Germany is the
-   first corridor; add further countries here and drop their files into their
-   own folder - nothing else needs to change. The active country resolves from
-   the ?country= URL parameter and defaults to Germany. */
+   Data is organised per country: data/<country>/<sector>.csv, one folder per
+   country, every file in the same standardised schema as Germany's. Each
+   country has its own landing page (<id>.html) built like germany.html, with
+   the same four sector cards and dashboards.
+
+   The active country resolves, in order, from the ?country= URL parameter,
+   the data-country attribute on the page's <html> element, a build-script
+   override, and finally Germany.
+
+   regionWord replaces the dashboard's "state"/"states" labels for countries
+   whose first-level regions are not states (Germany keeps "state").
+
+   pending: true marks a country whose data has not been added yet. Its card
+   and pages exist, and its dashboards say the data is being added instead of
+   showing an error. Set it to false once data/<id>/<sector>.csv is in place,
+   and fill in source (the posting source shown on every dashboard). */
 const COUNTRIES = [
-  { id: "germany", label: "Germany", flag: "\uD83C\uDDE9\uD83C\uDDEA", active: true,
-    tagline: "BA Jobb\u00f6rse \u00b7 healthcare, hospitality, construction, logistics" },
+  { id: "germany", label: "Germany", flag: "\uD83C\uDDE9\uD83C\uDDEA", active: true, page: "germany.html",
+    tagline: "BA Jobb\u00f6rse \u00b7 healthcare, hospitality, construction, logistics",
+    regionNoun: "federal state", regionNounPlural: "German federal states" },
+  { id: "canada", label: "Canada", flag: "\uD83C\uDDE8\uD83C\uDDE6", active: true, pending: true, page: "canada.html",
+    tagline: "Healthcare, hospitality, construction, logistics",
+    source: "", regionNoun: "province", regionNounPlural: "Provinces and territories",
+    regionWord: { one: "province", many: "provinces" } },
+  { id: "czech-republic", label: "Czech Republic", flag: "\uD83C\uDDE8\uD83C\uDDFF", active: true, pending: true, page: "czech-republic.html",
+    tagline: "Healthcare, hospitality, construction, logistics",
+    source: "", regionNoun: "region", regionNounPlural: "Regions (kraje)",
+    regionWord: { one: "region", many: "regions" } },
+  { id: "singapore", label: "Singapore", flag: "\uD83C\uDDF8\uD83C\uDDEC", active: true, pending: true, page: "singapore.html",
+    tagline: "Healthcare, hospitality, construction, logistics",
+    source: "", regionNoun: "region", regionNounPlural: "Regions",
+    regionWord: { one: "region", many: "regions" } },
+  { id: "taiwan", label: "Taiwan", flag: "\uD83C\uDDF9\uD83C\uDDFC", active: true, pending: true, page: "taiwan.html",
+    tagline: "Healthcare, hospitality, construction, logistics",
+    source: "", regionNoun: "city or county", regionNounPlural: "Cities and counties",
+    regionWord: { one: "region", many: "regions" } },
   { id: "japan",   label: "Japan",   flag: "\uD83C\uDDEF\uD83C\uDDF5", active: false,
     tagline: "SSW &amp; TITP corridors \u00b7 coming soon" },
   { id: "gulf",    label: "Gulf States", flag: "\uD83C\uDDE6\uD83C\uDDEA", active: false,
     tagline: "GCC corridors \u00b7 coming soon" }
 ];
 const GATI_COUNTRY = (function(){
-  try { return new URLSearchParams(window.location.search).get("country") || "germany"; }
-  catch(e){ return "germany"; }
+  try {
+    var q = new URLSearchParams(window.location.search).get("country");
+    if (q) return q;
+  } catch(e){}
+  try {
+    var a = document.documentElement.getAttribute("data-country");
+    if (a) return a;
+  } catch(e){}
+  if (typeof GATI_COUNTRY_OVERRIDE !== "undefined" && GATI_COUNTRY_OVERRIDE) return GATI_COUNTRY_OVERRIDE;
+  return "germany";
 })();
-if (typeof window !== "undefined"){ window.COUNTRIES = COUNTRIES; window.GATI_COUNTRY = GATI_COUNTRY; }
+const GATI_COUNTRY_INFO = COUNTRIES.find(function (c) { return c.id === GATI_COUNTRY; }) || COUNTRIES[0];
+/* page that lists the active country's sectors, and a dashboard link that keeps the country */
+function countryPage() { return GATI_COUNTRY_INFO.page || "germany.html"; }
+function dashboardUrl(sectorId) {
+  return "dashboard.html?sector=" + encodeURIComponent(sectorId) +
+    (GATI_COUNTRY === "germany" ? "" : "&country=" + encodeURIComponent(GATI_COUNTRY));
+}
+if (typeof window !== "undefined"){
+  window.COUNTRIES = COUNTRIES; window.GATI_COUNTRY = GATI_COUNTRY; window.GATI_COUNTRY_INFO = GATI_COUNTRY_INFO;
+}
 
 const SECTORS = [
   {
@@ -105,7 +151,41 @@ const SECTORS = [
    are Germany/BA Jobbörse. To add another country, add a REGION and point a
    sector at it via sector.region.
    --------------------------------------------------------------------------- */
+/* Boundary files for the other countries are kept in assets/geo/ (sources in
+   assets/geo/README.md). Their features carry the English region name in
+   properties.name, which is also the State value the standardised CSVs use. */
+function sameNames(list) { var m = {}; list.forEach(function (n) { m[n] = n; }); return m; }
 const REGIONS = {
+  canada: {
+    label: "Canada", unit: "provinces and territories",
+    center: [60, -96], zoom: 3,
+    geojson: "assets/geo/canada.geojson",
+    nameMap: sameNames(["Alberta","British Columbia","Manitoba","New Brunswick","Newfoundland and Labrador",
+      "Northwest Territories","Nova Scotia","Nunavut","Ontario","Prince Edward Island","Quebec","Saskatchewan","Yukon"])
+  },
+  "czech-republic": {
+    label: "Czech Republic", unit: "regions (kraje)",
+    center: [49.8, 15.5], zoom: 7,
+    geojson: "assets/geo/czech-republic.geojson",
+    nameMap: sameNames(["Prague","Central Bohemian Region","South Bohemian Region","Plze\u0148 Region","Karlovy Vary Region",
+      "\u00dast\u00ed nad Labem Region","Liberec Region","Hradec Kr\u00e1lov\u00e9 Region","Pardubice Region","Vyso\u010dina Region",
+      "South Moravian Region","Olomouc Region","Zl\u00edn Region","Moravian-Silesian Region"])
+  },
+  singapore: {
+    label: "Singapore", unit: "regions",
+    center: [1.352, 103.82], zoom: 11,
+    geojson: "assets/geo/singapore.geojson",
+    nameMap: sameNames(["Central Region","East Region","North Region","North-East Region","West Region"])
+  },
+  taiwan: {
+    label: "Taiwan", unit: "cities and counties",
+    center: [23.7, 121.0], zoom: 7,
+    geojson: "assets/geo/taiwan.geojson",
+    nameMap: sameNames(["Changhua County","Chiayi City","Chiayi County","Hsinchu City","Hsinchu County","Hualien County",
+      "Kaohsiung City","Keelung City","Kinmen County","Lienchiang County","Miaoli County","Nantou County","New Taipei City",
+      "Penghu County","Pingtung County","Taichung City","Tainan City","Taipei City","Taitung County","Taoyuan City",
+      "Yilan County","Yunlin County"])
+  },
   germany: {
     label: "Germany",
     unit: "Bundesländer",
@@ -150,6 +230,19 @@ function getSector(id) { return SECTORS.find(function (s) { return s.id === id; 
 SECTORS.forEach(function (s) {
   if (s.csv && s.csv.indexOf("/") === -1) s.csv = "data/" + GATI_COUNTRY + "/" + s.csv;
 });
+
+/* Countries other than Germany use the same four sectors and ISCO-08 scopes.
+   The BA-specific parts (BA source label, the BA content tabs and the 26-week
+   window for BA's long-running listings) apply to Germany only. A country can
+   set its own source, staticTabs(sector) and weekWindow in COUNTRIES. */
+if (GATI_COUNTRY !== "germany") {
+  SECTORS.forEach(function (s) {
+    s.region = GATI_COUNTRY;
+    s.source = GATI_COUNTRY_INFO.source || "Job postings, data being added";
+    s.staticTabs = typeof GATI_COUNTRY_INFO.staticTabs === "function" ? GATI_COUNTRY_INFO.staticTabs(s) : [];
+    if (GATI_COUNTRY_INFO.weekWindow) s.weekWindow = GATI_COUNTRY_INFO.weekWindow; else delete s.weekWindow;
+  });
+}
 
 /* ---------------------------------------------------------------------------
    PUBLICATION RULES - shared by the dashboard (data-loader.js) and the sector

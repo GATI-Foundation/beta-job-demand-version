@@ -136,7 +136,7 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261204-5"></script>
+<script src="assets/js/sectors.js?v=20261222-3"></script>
 <script>
   /* rotating quotes during the loader */
   var QUOTES = [
@@ -155,15 +155,17 @@
 
     /* build the country grid from the shared registry in sectors.js */
     var grid = document.getElementById('country-grid');
-    /* First release covers Germany only (PRD review): other corridors are
-       added once the Germany dashboard is stable, so inactive ones are not shown. */
+    /* Active countries are shown. Countries whose data is still being added
+       (pending in sectors.js) link to their page and say so on the card. */
     (window.COUNTRIES || []).filter(function(c){ return c.active; }).forEach(function(c){
       var el = document.createElement(c.active ? 'a' : 'div');
       el.className = 'cty ' + (c.active ? 'on' : 'off');
-      if (c.active) el.href = c.id + '.html';
+      if (c.active) el.href = c.page || (c.id + '.html');
       el.innerHTML = '<div class="flag">' + c.flag + '</div>' +
         '<h3>' + c.label + '</h3><p>' + c.tagline + '</p>' +
-        (c.active ? '<span class="go">Open dashboards \u2192</span>' : '<span class="soon">Coming soon</span>');
+        (!c.active ? '<span class="soon">Coming soon</span>'
+          : c.pending ? '<span class="soon">Data being added</span>'
+          : '<span class="go">Open dashboards \u2192</span>');
       grid.appendChild(el);
     });
 

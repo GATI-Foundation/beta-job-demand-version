@@ -11,7 +11,10 @@
   var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function day(iso) { var d = new Date(iso + "T00:00:00"); return isNaN(d) ? iso : d.getDate() + " " + M[d.getMonth()] + " " + d.getFullYear(); }
 
-  fetch("data/germany/overview.json?v=20261222-2").then(function (r) {
+  var country = (typeof GATI_COUNTRY !== "undefined") ? GATI_COUNTRY : "germany";
+  var info = (typeof GATI_COUNTRY_INFO !== "undefined") ? GATI_COUNTRY_INFO : {};
+  var regionNoun = info.regionNoun || "state";
+  fetch("data/" + country + "/overview.json?v=20261222-3").then(function (r) {
     if (!r.ok) throw new Error(r.status); return r.json();
   }).then(function (o) {
     var col = {}, lab = {};
@@ -27,7 +30,7 @@
       kpi(fmt(o.distinct), "Counted postings", "Four sectors, collected " + day(o.collected)) +
       kpi(Math.round(biggest.counted / o.distinct * 100) + "%", "In " + esc(biggest.label.toLowerCase()), "The largest of the four sectors") +
       kpi(Math.round(o.agencyShare * 100) + "%", "Placed by agencies", "Staffing and recruitment agencies (ISIC 78)") +
-      kpi(Math.round(topState.n / o.distinct * 100) + "%", "In " + esc(topState.name), "The state with the most postings") +
+      kpi(Math.round(topState.n / o.distinct * 100) + "%", "In " + esc(topState.name), "The " + regionNoun + " with the most postings") +
       "</div>";
 
     var occMax = o.occupations[0].n;
@@ -44,10 +47,12 @@
     host.innerHTML = kpis + legend +
       '<div class="ov-grid">' +
         '<div class="card ov-card"><h3>Largest occupations across the four sectors</h3>' + occ + "</div>" +
-        '<div class="card ov-card"><h3>Postings by state, by sector</h3>' + st + "</div>" +
+        '<div class="card ov-card"><h3>Postings by ' + esc(regionNoun) + ', by sector</h3>' + st + "</div>" +
       "</div>";
   }).catch(function () {
-    host.innerHTML = '<p class="muted">The overview could not be loaded.</p>';
+    host.innerHTML = info.pending
+      ? '<p class="muted">The combined view appears here once the ' + esc(info.label) + ' data is added.</p>'
+      : '<p class="muted">The overview could not be loaded.</p>';
   });
 
   function kpi(v, l, s) { return '<div class="ov-kpi"><b>' + v + "</b><span>" + l + "</span><small>" + s + "</small></div>"; }

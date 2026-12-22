@@ -10,7 +10,8 @@
    posting's URL), so the combined figures add the sectors together. Posting_Key
    cannot be used across files, because Job_ID restarts at BA-1 in each file.
 
-   Usage:  npm run build:overview
+   Usage:  npm run build:overview              (Germany)
+           node scripts/build-overview.mjs canada  (any country folder under data/)
    ============================================================================ */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -18,7 +19,8 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ctx = {};
+const COUNTRY = process.argv[2] || "germany";
+const ctx = { GATI_COUNTRY_OVERRIDE: COUNTRY };
 vm.runInNewContext(readFileSync(join(ROOT, "assets/js/sectors.js"), "utf8") +
   "\n;this.SECTORS = SECTORS; this.GATI_RULES = GATI_RULES;", ctx);
 const { SECTORS, GATI_RULES } = ctx;
@@ -89,5 +91,5 @@ const out = {
   states: top(state, 16).map(([name, n]) => ({ name, n, bySector: stateBySector[name] })),
   industries: top(industry, 8).map(([name, n]) => ({ name, n }))
 };
-writeFileSync(join(ROOT, "data/germany/overview.json"), JSON.stringify(out));
+writeFileSync(join(ROOT, "data", COUNTRY, "overview.json"), JSON.stringify(out));
 console.log(`overview.json: ${distinct.toLocaleString("en-US")} counted postings, collected ${collected}`);

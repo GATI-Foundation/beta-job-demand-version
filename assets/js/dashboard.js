@@ -83,6 +83,9 @@ window.addEventListener('load', function(){
   if (!sector){ showError({kind:'network', message:'No sector "'+id+'" is configured in sectors.js.'}, ''); return; }
   APP.sector = sector;
   APP.region = (typeof regionFor==='function') ? regionFor(sector) : null;
+  var back = document.querySelector('.hdr-back');
+  if (back && typeof countryPage === 'function') back.href = countryPage();
+  relabelRegions();
 
   /* header + switcher + footer chrome */
   document.getElementById('hdr-t1').textContent = sector.label + ' Demand Intelligence';
@@ -106,7 +109,7 @@ function buildSwitcher(activeId){
     return '<option value="'+s.id+'"'+(s.id===activeId?' selected':'')+'>'+esc(s.label)+'</option>';
   }).join('');
 }
-function switchSector(id){ location.href = 'dashboard.html?sector=' + encodeURIComponent(id); }
+function switchSector(id){ location.href = (typeof dashboardUrl==='function') ? dashboardUrl(id) : 'dashboard.html?sector=' + encodeURIComponent(id); }
 
 function showError(err, url){
   /* Visitors see a short plain message. The technical detail for the team
@@ -115,6 +118,21 @@ function showError(err, url){
   var d = (err && err.diag) || {};
   url = url || d.url || '(unknown)';
   var title = 'This dashboard could not load';
+  /* a country whose data has not been added yet gets a plain note, not an error */
+  if (typeof GATI_COUNTRY_INFO !== 'undefined' && GATI_COUNTRY_INFO.pending){
+    var sp = document.getElementById('db-status');
+    sp.innerHTML = '<div class="status-card" style="max-width:640px;text-align:left">'+
+      '<h2 style="color:#0F5B5A">'+esc(GATI_COUNTRY_INFO.label)+' data is being added</h2>'+
+      '<p>The '+esc(GATI_COUNTRY_INFO.label)+' job postings are being standardised and classified to the same structure as the Germany dashboards. '+
+      'This dashboard fills in once they are published.</p>'+
+      '<p style="margin-top:14px"><a href="'+esc(countryPage())+'" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to '+esc(GATI_COUNTRY_INFO.label)+'</a></p></div>';
+    sp.hidden = false;
+    document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = true; p.classList.remove('active'); });
+    /* nothing to filter or switch to until the data is added (the sector switcher stays) */
+    document.querySelectorAll('#flt-state, #flt-isic, #flt-reset, #tab-nav')
+      .forEach(function(el){ el.style.display = 'none'; });
+    return;
+  }
   var lead = kind === 'network'
     ? 'The data could not be downloaded. Please check your connection and reload the page.'
     : 'The data for this sector is not available right now. Please try again later, or write to <a href="mailto:info@gatifoundation.org">info@gatifoundation.org</a>.';
@@ -140,10 +158,40 @@ function showError(err, url){
   s.innerHTML =
     '<div class="status-card" style="max-width:640px;text-align:left">'+
       '<h2 style="color:#D94F3D">'+esc(title)+'</h2>'+ body +
-      '<p style="margin-top:14px"><a href="germany.html" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
+      '<p style="margin-top:14px"><a href="'+((typeof countryPage==='function')?countryPage():'germany.html')+'" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
     '</div>';
   s.hidden = false;
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = true; p.classList.remove('active'); });
+}
+
+/* ======= REGION WORDING ===================================================
+   The dashboard's labels say "state", Germany's first-level region. For a
+   country with provinces or regions (regionWord in COUNTRIES), every visible
+   text node is relabelled once it is drawn, including chart text. */
+function relabelRegions(){
+  if (typeof GATI_COUNTRY === 'undefined' || GATI_COUNTRY === 'germany') return;
+  var w = GATI_COUNTRY_INFO && GATI_COUNTRY_INFO.regionWord; if (!w) return;
+  var cap = function(s){ return s.charAt(0).toUpperCase() + s.slice(1); };
+  var map = { State: cap(w.one), States: cap(w.many), state: w.one, states: w.many };
+  var rx = /\b(States|State|states|state)\b/g;
+  function fix(t){
+    var p = t.parentNode; if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE') return;
+    var v = t.nodeValue; if (!v || v.search(rx) < 0) return;
+    t.nodeValue = v.replace(rx, function(m){ return map[m]; });
+  }
+  function walk(n){
+    if (n.nodeType === 3) { fix(n); return; }
+    if (n.nodeType !== 1) return;
+    var tw = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, null), t;
+    while ((t = tw.nextNode())) fix(t);
+  }
+  walk(document.body);
+  new MutationObserver(function(ms){
+    ms.forEach(function(m){
+      if (m.type === 'characterData') fix(m.target);
+      else m.addedNodes.forEach(walk);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 /* ======= INIT ============================================================= */
@@ -246,8 +294,8 @@ function renderDataNote(){
       '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark (Visa &amp; Language) show signals that GATI\u2019s BA pipeline read from the full text of a sample of postings. Their accuracy is being measured against a hand-labelled sample.</li>' +
       '<li><b>Needs repeat collection.</b> This is one collection, made on '+esc(fullDate(m.collectedOn))+'. Four views need the data collected again on a schedule: a fixed 90-day window, monthly republication, growth in sectors and occupations between rounds (fast-moving demand), and how long postings stay open or are reposted. They will be added once at least two more rounds have been collected.</li>' +
       (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
-        'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
-        'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
+        ((typeof GATI_COUNTRY==='undefined' || GATI_COUNTRY==='germany') ? 'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), ' : '')+
+        'Agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
     '</ul></div></div>';
 }
 
@@ -686,7 +734,7 @@ function renderAlert(rows){
   rows.forEach(function(r){ if(r[1]>=0){ var c=DATA.lookup.isic[r[1]]; isicc[c]=(isicc[c]||0)+1; } });
   var tr = topKeyOf(ic)||'N/A', te = topKeyOf(isicc)||'N/A';
   var el=document.getElementById('ov-alert');
-  if(el) el.innerHTML='<b>Key finding:</b> Germany\'s '+esc(APP.sector.label.toLowerCase())+
+  if(el) el.innerHTML='<b>Key finding:</b> '+esc(APP.region ? APP.region.label : 'Germany')+'\'s '+esc(APP.sector.label.toLowerCase())+
     ' sector posted <b>'+fmt(total)+' job postings</b> over the '+esc(DATA.meta.dateRange||'collection')+' window. '+
     'Most-advertised occupation: <b>'+esc(tr)+'</b>. Largest hiring sector: <b>'+esc(te)+'</b>.';
 }
@@ -1673,7 +1721,7 @@ function tierRegions(rows){
 
   var located = ranked.reduce(function(s2,d){ return s2+d.count; },0);
   var top3 = ranked.slice(0,3).reduce(function(s2,d){ return s2+d.count; },0);
-  kpi('treg-k1', fmt(ranked.length), 'Regions with Demand', 'German federal states carrying at least one posting in the selection');
+  kpi('treg-k1', fmt(ranked.length), 'Regions with Demand', ((typeof GATI_COUNTRY_INFO!=='undefined' && GATI_COUNTRY_INFO.regionNounPlural) || 'German federal states')+' carrying at least one posting in the selection');
   kpi('treg-k2', ranked[0] ? ranked[0].label : '-', 'Leading Region', ranked[0] ? fmt(ranked[0].count)+' postings, '+ranked[0].share.toFixed(1)+'% of demand' : '');
   kpi('treg-k3', pct(top3,total)+'%', 'Share Held by the Top 3 Regions', fmt(top3)+' postings are concentrated in just three states');
   kpi('treg-k4', fmt(located), 'Postings with a Location', pct(located,total)+'% of the current selection names a federal state');
@@ -1952,7 +2000,7 @@ function populateVisaExtract(scope){
       });
       out+='</tbody></table>';
       out+='<div style="padding:12px 14px;font-size:11px;color:#7A9C9C;border-top:1px solid #E4EEEE">'+
-        'A low signal share is expected and meaningful: German employers rarely spell out visa sponsorship in job ads even where demand is acute, which is precisely the recruitment-infrastructure gap GATI works to close. Counts reflect postings passing the current header filters.</div>';
+        'A low signal share is expected and meaningful: '+((typeof GATI_COUNTRY==='undefined' || GATI_COUNTRY==='germany') ? 'German employers' : 'employers')+' rarely spell out visa sponsorship in job ads even where demand is acute, which is precisely the recruitment-infrastructure gap GATI works to close. Counts reflect postings passing the current header filters.</div>';
       host.innerHTML=out;
     });
 }

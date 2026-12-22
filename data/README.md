@@ -1,7 +1,9 @@
 # data/: public sector files
 
 These are the files the public dashboard loads, one per sector, under
-`data/<country>/<sector>.csv`. They are built by `npm run build:data` and
+`data/<country>/<sector>.csv`. Germany is live. Canada, the Czech Republic,
+Singapore and Taiwan have folders with a README naming the expected files and
+region names. They are built by `npm run build:data` and
 carry no posting text, links, employer names or contact details.
 
 ## Where the full files go
