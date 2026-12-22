@@ -7,8 +7,8 @@
    Loaded after dashboard.js. Tabs that hold [data-ba-build] hosts are filled
    the first time they are opened.
    ============================================================================ */
-var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261216-3';
-var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261216-3';
+var BA_OFFICIAL_URL = 'data/official/ba-official-2025.json?v=20261222-1';
+var BA_ACCURACY_URL = 'data/germany/visa-accuracy.json?v=20261222-1';
 var _baOfficial = null, _baAccuracy = null;
 function baOfficial(){
   if (!_baOfficial) _baOfficial = fetch(BA_OFFICIAL_URL).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -160,8 +160,10 @@ function baRenderApprovals(host, off){
   }
   var stT = 0; Object.keys(st).forEach(function(s){ stT += st[s]; });
   var states = Object.keys(ap.byState).sort(function(a, b){ return ap.byState[b] - ap.byState[a]; });
+  /* shares of the approvals BA assigns to a state: the Germany total also holds cases with no state */
+  var apSt = 0; states.forEach(function(s){ apSt += ap.byState[s]; });
   var stRows = states.map(function(s){
-    var dp = stT ? st[s] / stT * 100 : 0, op = ap.byState[s] / ap.total * 100;
+    var dp = stT ? st[s] / stT * 100 : 0, op = ap.byState[s] / apSt * 100;
     return { cells: [esc(s), fmt(st[s] || 0), dp.toFixed(1) + '%', fmt(ap.byState[s]), op.toFixed(1) + '%',
                      (dp - op >= 0 ? '+' : '') + (dp - op).toFixed(1)] };
   });
@@ -176,7 +178,7 @@ function baRenderApprovals(host, off){
     return { cells: [esc(k + ' ' + o.name), fmt(k3[k]), baPct(k3[k], dTop), fmt(o.n), baPct(o.n, apTop)] };
   });
   host.innerHTML =
-    '<div class="ba-sub">By state: share of this sector’s postings and share of all approvals in Germany (' + fmt(ap.total) + ' in 2025)</div>' +
+    '<div class="ba-sub">By state: share of this sector’s postings and share of approvals in 2025 (' + fmt(apSt) + ' assigned to a state, of ' + fmt(ap.total) + ' in Germany)</div>' +
     baTable(['State', 'Counted postings', 'Share of postings', 'Approvals 2025', 'Share of approvals', 'Gap (points)'], stRows) +
     '<div class="ba-sub">By occupation group: the sector’s largest KldB groups (up to 10, each at least 1% of its postings), with shares taken within those groups</div>' +
     baTable(['Occupation group (KldB 2010)', 'Counted postings', 'Share of postings', 'Approvals 2025', 'Share of approvals'], kRows);
