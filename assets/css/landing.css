@@ -111,3 +111,12 @@
 .admin-btn.is-in { background: #0A3E3D; border-color: #0A3E3D; color: #fff; }
 .admin-btn.is-in:hover { background: #0F5B5A; color: #fff; }
 .admin-btn[disabled] { opacity: .7; cursor: default; }
+
+/* back to the country cards (index.html), shown above the hero on every country page */
+.back-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px;
+  padding: 7px 14px 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  font-size: 14px; font-weight: 600; color: var(--teal); text-decoration: none;
+  transition: border-color .15s, background .15s, color .15s; }
+.back-link:hover { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-deep); }
+.back-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.back-link svg { width: 16px; height: 16px; }

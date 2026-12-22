@@ -169,12 +169,15 @@
       grid.appendChild(el);
     });
 
-    /* reveal after the load window (5s) */
+    /* reveal after the load window (5s), once per browser session: coming back
+       from a country page shows the cards straight away */
+    var seen = false;
+    try { seen = sessionStorage.getItem('gati-demand-splash') === '1'; sessionStorage.setItem('gati-demand-splash', '1'); } catch(e){}
     setTimeout(function(){
       clearInterval(rot);
       document.getElementById('splash').classList.add('gone');
       document.getElementById('stage').classList.add('show');
-    }, 5000);
+    }, seen ? 0 : 5000);
   })();
 </script>
 
