@@ -14,7 +14,7 @@
   var country = (typeof GATI_COUNTRY !== "undefined") ? GATI_COUNTRY : "germany";
   var info = (typeof GATI_COUNTRY_INFO !== "undefined") ? GATI_COUNTRY_INFO : {};
   var regionNoun = info.regionNoun || "state";
-  fetch("data/" + country + "/overview.json?v=20261222-5").then(function (r) {
+  fetch("data/" + country + "/overview.json?v=20261222-8").then(function (r) {
     if (!r.ok) throw new Error(r.status); return r.json();
   }).then(function (o) {
     var col = {}, lab = {};
@@ -28,7 +28,7 @@
 
     /* A source that states vacancies per posting (Canada's Job Bank) shows the vacancy
        total instead of the agency share, because it flags agencies only on part of its postings. */
-    var period = o.vacancies && o.postedFrom
+    var period = o.vacancies && o.postedFrom && !info.weekWindow
       ? "Four sectors, posted " + day(o.postedFrom) + " to " + day(o.postedTo)
       : "Four sectors, collected " + day(o.collected);
     var kpis = '<div class="ov-kpis">' +
