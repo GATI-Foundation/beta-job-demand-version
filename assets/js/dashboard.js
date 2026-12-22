@@ -93,6 +93,8 @@ window.addEventListener('load', function(){
     (APP.region ? APP.region.label : 'Germany') + ' · ' + (sector.source || 'StepStone Germany');
   document.getElementById('map-head').textContent = sector.label + ' Job Postings Across ' + (APP.region? APP.region.label : 'Germany');
   document.getElementById('foot-sector').textContent = sector.label;
+  var fs = document.getElementById('foot-source');
+  if (fs && typeof GATI_COUNTRY !== 'undefined' && GATI_COUNTRY !== 'germany') fs.textContent = sector.source || '';
   applyCatTerms();
   document.title = 'GATI · ' + sector.label + ' Demand Intelligence';
   buildSwitcher(sector.id);
@@ -263,6 +265,10 @@ function renderDataNote(){
   if (ex.outOfScope)   excl.push(fmt(ex.outOfScope)+' in occupations outside '+esc(s.label.toLowerCase())+' (ISCO '+esc(scopeTxt)+')');
   if (ex.unclearCat)   excl.push(fmt(ex.unclearCat)+' with an unclear employer sector');
   var indicative = unique < MIN_VALID_POSTINGS;
+  var CI = (typeof GATI_COUNTRY_INFO !== 'undefined' && GATI_COUNTRY !== 'germany') ? GATI_COUNTRY_INFO : {};
+  var isDE = (typeof GATI_COUNTRY === 'undefined' || GATI_COUNTRY === 'germany');
+  var noInd = 0;
+  if (s.employerCategoryOptional) getRows().forEach(function(r){ if (r[1] < 0 || DATA.lookup.isic[r[1]] === 'Not specified') noInd++; });
 
   el.innerHTML =
     '<div class="dn-grid">' +
@@ -273,7 +279,7 @@ function renderDataNote(){
       '<dl class="dn-facts">' +
         '<div><dt>Posted</dt><dd>'+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+
           (m.olderOpen ? ' (last '+m.weekWindow+' weeks). '+fmt(m.olderOpen)+' postings first published earlier are still open and are included in every total' : '')+'</dd></div>' +
-        '<div><dt>Collected</dt><dd>'+fullDate(m.collectedOn)+', once</dd></div>' +
+        '<div><dt>Collected</dt><dd>'+(CI.collectedText ? esc(CI.collectedText) : fullDate(m.collectedOn)+', once')+'</dd></div>' +
         '<div><dt>Counted</dt><dd><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings loaded</dd></div>' +
         '<div><dt>Filters</dt><dd>'+esc(filt)+'</dd></div>' +
         (excl.length ? '<div><dt>Left out</dt><dd>'+excl.join('<br>')+'</dd></div>' : '') +
@@ -291,9 +297,12 @@ function renderDataNote(){
         (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
       '<li><b>Chart notes.</b> Click the <button type="button" class="info-btn info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> next to a chart title to read how the chart is built. Clicking this one opens every note on the current tab.</li>' +
-      '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark (Visa &amp; Language) show signals that GATI\u2019s BA pipeline read from the full text of a sample of postings. Their accuracy is being measured against a hand-labelled sample.</li>' +
-      '<li><b>Needs repeat collection.</b> This is one collection, made on '+esc(fullDate(m.collectedOn))+'. Four views need the data collected again on a schedule: a fixed 90-day window, monthly republication, growth in sectors and occupations between rounds (fast-moving demand), and how long postings stay open or are reposted. They will be added once at least two more rounds have been collected.</li>' +
-      (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
+      (isDE ? '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark (Visa &amp; Language) show signals that GATI\u2019s BA pipeline read from the full text of a sample of postings. Their accuracy is being measured against a hand-labelled sample.</li>' : '') +
+      (s.employerCategoryOptional && shown ? '<li><b>Employer industry.</b> '+pct(noInd,shown)+'% of counted postings have no employer industry in the source, mostly postings that '+esc(src)+' takes in from partner job boards. They are counted and shown as Not specified.</li>' : '') +
+      (CI.repeatNote ? '<li><b>Repeat collection.</b> '+esc(CI.repeatNote)+'</li>' : '<li><b>Needs repeat collection.</b> This is one collection, made on '+esc(fullDate(m.collectedOn))+'. Four views need the data collected again on a schedule: a fixed 90-day window, monthly republication, growth in sectors and occupations between rounds (fast-moving demand), and how long postings stay open or are reposted. They will be added once at least two more rounds have been collected.</li>') +
+      (advTot && s.employerCategoryOptional ? '<li><b>Recruitment agencies.</b> Of the postings where the source says who placed them, '+
+        pct(agency, advTot-(adv['Not clear']||0))+'% were placed by placement agencies. The source does not say this for postings taken in from partner job boards.</li>' : '') +
+      (advTot && !s.employerCategoryOptional ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         ((typeof GATI_COUNTRY==='undefined' || GATI_COUNTRY==='germany') ? 'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), ' : '')+
         'Agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
     '</ul></div></div>';
@@ -731,14 +740,18 @@ function hBar(id, items, opts){
 function renderAlert(rows){
   var total=rows.length, ic={}, isicc={};
   rows.forEach(function(r){ var l=DATA.lookup.isco4[r[4]]; if(l&&l!=='Other'&&l!=='Unclassified') ic[l]=(ic[l]||0)+1; });
-  rows.forEach(function(r){ if(r[1]>=0){ var c=DATA.lookup.isic[r[1]]; isicc[c]=(isicc[c]||0)+1; } });
+  rows.forEach(function(r){ if(r[1]>=0){ var c=DATA.lookup.isic[r[1]]; if(c!=='Not specified') isicc[c]=(isicc[c]||0)+1; } });
   var tr = topKeyOf(ic)||'N/A', te = topKeyOf(isicc)||'N/A';
   var el=document.getElementById('ov-alert');
   if(el) el.innerHTML='<b>Key finding:</b> '+esc(APP.region ? APP.region.label : 'Germany')+'\'s '+esc(APP.sector.label.toLowerCase())+
     ' sector posted <b>'+fmt(total)+' job postings</b> over the '+esc(DATA.meta.dateRange||'collection')+' window. '+
     'Most-advertised occupation: <b>'+esc(tr)+'</b>. Largest hiring sector: <b>'+esc(te)+'</b>.';
 }
-function topKeyOf(o){ var b=null,n=-1; for(var k in o) if(o[k]>n){n=o[k];b=k;} return b; }
+/* Most common key. "Not specified" only wins when nothing else is present, so a
+   source that leaves the employer industry blank for many postings (Canada's
+   partner job board postings) still names the leading known sector. */
+function topKeyOf(o){ var b=null,n=-1; for(var k in o) if(k!=='Not specified' && o[k]>n){n=o[k];b=k;}
+  return b!==null ? b : (o['Not specified'] ? 'Not specified' : null); }
 
 /* ======= TOP 10 =========================================================== */
 function renderTop10(rows){

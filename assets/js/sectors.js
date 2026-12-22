@@ -31,10 +31,35 @@ const COUNTRIES = [
   { id: "germany", label: "Germany", flag: "\uD83C\uDDE9\uD83C\uDDEA", active: true, page: "germany.html",
     tagline: "BA Jobb\u00f6rse \u00b7 healthcare, hospitality, construction, logistics",
     regionNoun: "federal state", regionNounPlural: "German federal states" },
-  { id: "canada", label: "Canada", flag: "\uD83C\uDDE8\uD83C\uDDE6", active: true, pending: true, page: "canada.html",
-    tagline: "Healthcare, hospitality, construction, logistics",
-    source: "", regionNoun: "province", regionNounPlural: "Provinces and territories",
-    regionWord: { one: "province", many: "provinces" } },
+  { id: "canada", label: "Canada", flag: "\uD83C\uDDE8\uD83C\uDDE6", active: true, page: "canada.html",
+    tagline: "Job Bank \u00b7 healthcare, hospitality, construction, logistics",
+    source: "Job Bank (Employment and Social Development Canada)",
+    regionNoun: "province", regionNounPlural: "Provinces and territories",
+    regionWord: { one: "province", many: "provinces" },
+    /* Job Bank gives no industry for postings taken from partner job boards
+       (about 63% of all postings), so a missing employer industry does not
+       remove a posting here. It shows as "Not specified" instead. */
+    employerCategoryOptional: true,
+    collectedText: "Job Bank monthly open data files for October and November 2026",
+    repeatNote: "Job Bank publishes a new file each month. Growth between months and how long postings stay open need more months, and will be added as further files are processed.",
+    /* Canada sector files are cut from one national file, so each posting sits
+       in one sector only and the scopes are narrower than Germany's. 3-digit
+       entries match an ISCO-08 minor group. scripts/canada_jobbank_pipeline.py
+       uses the same lists. */
+    scopes: {
+      healthcare:   [22, 32, 532],
+      hospitality:  [141, 511, 512, 513, 94, 4224, 5151, 9112],
+      construction: [71, 72, 74, 9312, 9313],
+      logistics:    [831, 832, 833, 8342, 8343, 8344, 835, 9321, 9331, 9332, 9333, 9334, 432]
+    },
+    /* short labels for the sector cards; the data notes list every group */
+    scopeLabels: {
+      healthcare: "ISCO 22 \u00b7 32 \u00b7 532", hospitality: "ISCO 14 \u00b7 51 \u00b7 94 \u00b7 4224",
+      construction: "ISCO 71 \u00b7 72 \u00b7 74 \u00b7 931", logistics: "ISCO 83 \u00b7 93 \u00b7 432"
+    },
+    staticTabs: function (s) {
+      return [{ id: "about", label: "About & Methods", file: "content/canada-about.html" }];
+    } },
   { id: "czech-republic", label: "Czech Republic", flag: "\uD83C\uDDE8\uD83C\uDDFF", active: true, pending: true, page: "czech-republic.html",
     tagline: "Healthcare, hospitality, construction, logistics",
     source: "", regionNoun: "region", regionNounPlural: "Regions (kraje)",
@@ -240,6 +265,11 @@ if (GATI_COUNTRY !== "germany") {
     s.region = GATI_COUNTRY;
     s.source = GATI_COUNTRY_INFO.source || "Job postings, data being added";
     s.staticTabs = typeof GATI_COUNTRY_INFO.staticTabs === "function" ? GATI_COUNTRY_INFO.staticTabs(s) : [];
+    if (GATI_COUNTRY_INFO.scopes && GATI_COUNTRY_INFO.scopes[s.id]) {
+      s.scopeIsco = GATI_COUNTRY_INFO.scopes[s.id].slice();
+      s.scope = (GATI_COUNTRY_INFO.scopeLabels && GATI_COUNTRY_INFO.scopeLabels[s.id]) || "ISCO " + s.scopeIsco.join(" \u00b7 ");
+    }
+    if (GATI_COUNTRY_INFO.employerCategoryOptional) s.employerCategoryOptional = true;
     if (GATI_COUNTRY_INFO.weekWindow) s.weekWindow = GATI_COUNTRY_INFO.weekWindow; else delete s.weekWindow;
   });
 }
@@ -251,7 +281,9 @@ if (GATI_COUNTRY !== "germany") {
      "duplicate"     a repeat of a Posting_Key / Job_ID already seen
      "unclassified"  no ISCO-08 occupation code
      "outOfScope"    occupation outside the sector's ISCO groups (scopeIsco)
-     "unclearCat"    employer industry missing or low-confidence
+     "unclearCat"    employer industry missing or low-confidence (skipped for
+                     a country with employerCategoryOptional, whose source
+                     gives no industry for part of its postings)
    Returns "" when the posting is counted.
    --------------------------------------------------------------------------- */
 const GATI_RULES = {
@@ -263,14 +295,17 @@ const GATI_RULES = {
   inScope: function (sector, isco4, isco2) {
     var scope = (sector && sector.scopeIsco) || [];
     if (!scope.length) return true;
-    return scope.some(function (c) { return c >= 1000 ? isco4 === c : isco2 === c; });
+    /* 4-digit entries match a unit group, 3-digit a minor group, 2-digit a sub-major group */
+    return scope.some(function (c) {
+      return c >= 1000 ? isco4 === c : c >= 100 ? Math.floor(isco4 / 10) === c : isco2 === c;
+    });
   },
   /* p = { key, isco4, isco2, catClear }, seen = {} shared across one file */
   reason: function (p, sector, seen) {
     if (p.key) { if (seen[p.key]) return "duplicate"; seen[p.key] = 1; }
     if (isNaN(p.isco4)) return "unclassified";
     if (!GATI_RULES.inScope(sector, p.isco4, p.isco2)) return "outOfScope";
-    if (!p.catClear) return "unclearCat";
+    if (!p.catClear && !(sector && sector.employerCategoryOptional)) return "unclearCat";
     return "";
   }
 };
